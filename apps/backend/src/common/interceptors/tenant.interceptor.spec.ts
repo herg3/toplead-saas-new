@@ -1,115 +1,116 @@
-import { BadRequestException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
-import { of } from 'rxjs';
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { Observable, firstValueFrom } from 'rxjs';
 import { TenantInterceptor } from './tenant.interceptor';
+import { TenantContextStore, getTenantContext } from '../context/tenant.context';
+import { AllowPublicTenantQuery } from '../decorators/allow-public-tenant-query.decorator';
 
-function createContext(request: any) {
+class PublicHandlers {
+  @AllowPublicTenantQuery()
+  publicOne() {}
+
+  guarded() {}
+}
+
+function createContext(
+  request: any,
+  handler: any = PublicHandlers.prototype.guarded,
+  cls: any = PublicHandlers,
+) {
   return {
-    switchToHttp: () => ({
-      getRequest: () => request,
-    }),
+    switchToHttp: () => ({ getRequest: () => request }),
+    getHandler: () => handler,
+    getClass: () => cls,
   } as any;
 }
 
-describe('TenantInterceptor', () => {
-  const prisma = {
-    tenantUser: {
-      findUnique: jest.fn(),
-    },
-  } as any;
-
+async function runInterceptor(interceptor: TenantInterceptor, request: any, handler?: any) {
+  let captured: TenantContextStore | undefined;
   const next = {
-    handle: jest.fn(() => of(null)),
+    handle: () =>
+      new Observable((subscriber) => {
+        captured = getTenantContext();
+        subscriber.next(null);
+        subscriber.complete();
+      }),
   };
 
+  await firstValueFrom(interceptor.intercept(createContext(request, handler), next as any));
+  return captured;
+}
+
+describe('TenantInterceptor（手术 A：tenantId 只来自 JWT / 公开白名单）', () => {
   let interceptor: TenantInterceptor;
 
   beforeEach(() => {
-    jest.clearAllMocks();
-    interceptor = new TenantInterceptor(prisma);
+    interceptor = new TenantInterceptor(new Reflector());
   });
 
-  it('allows platform users to select a tenant from header', async () => {
+  it('已登录用户：上下文 tenantId 来自 JWT，忽略 X-Tenant-Id 请求头', async () => {
+    const request: any = {
+      headers: { 'x-tenant-id': '999' },
+      user: { id: 7, role: 'OWNER', tenantId: 3 },
+    };
+
+    const ctx = await runInterceptor(interceptor, request);
+
+    expect(ctx).toEqual({ tenantId: 3, userId: 7, role: 'OWNER', tenantSource: 'jwt' });
+    expect(request.tenantId).toBe(3);
+  });
+
+  it('已登录用户未携带 tenantId → 401（不会回退到请求头）', async () => {
+    const request: any = {
+      headers: { 'x-tenant-id': '3' },
+      user: { id: 7, role: 'OWNER' },
+    };
+
+    await expect(runInterceptor(interceptor, request)).rejects.toThrow(UnauthorizedException);
+  });
+
+  it('平台账号：isPlatform 上下文，无 tenantId，也不读请求头', async () => {
     const request: any = {
       headers: { 'x-tenant-id': '9' },
       user: { id: 1, role: 'PLATFORM' },
     };
 
-    await interceptor.intercept(createContext(request), next);
+    const ctx = await runInterceptor(interceptor, request);
 
-    expect(request.tenantId).toBe(9);
-    expect(prisma.tenantUser.findUnique).not.toHaveBeenCalled();
+    expect(ctx).toEqual({ userId: 1, role: 'PLATFORM', isPlatform: true });
+    expect(request.tenantId).toBeUndefined();
   });
 
-  it('allows unauthenticated public requests to carry a valid tenant header', async () => {
-    const request: any = {
-      headers: { 'x-tenant-id': '5' },
-    };
+  it('未登录 + 白名单接口 + query.tenantId → public-query 上下文', async () => {
+    const request: any = { query: { tenantId: '5' } };
 
-    await interceptor.intercept(createContext(request), next);
+    const ctx = await runInterceptor(interceptor, request, PublicHandlers.prototype.publicOne);
 
+    expect(ctx).toEqual({ tenantId: 5, tenantSource: 'public-query' });
     expect(request.tenantId).toBe(5);
-    expect(prisma.tenantUser.findUnique).not.toHaveBeenCalled();
   });
 
-  it('uses the bound user tenant when no header tenant is provided', async () => {
-    prisma.tenantUser.findUnique.mockResolvedValue({ tenantId: 3, userId: 7 });
-    const request: any = {
-      headers: {},
-      user: { id: 7, role: 'OWNER', tenantId: 3 },
-    };
+  it('未登录 + 非白名单接口 + query.tenantId → 不解析，上下文为空', async () => {
+    const request: any = { query: { tenantId: '5' } };
 
-    await interceptor.intercept(createContext(request), next);
+    const ctx = await runInterceptor(interceptor, request);
 
-    expect(prisma.tenantUser.findUnique).toHaveBeenCalledWith({
-      where: { tenantId_userId: { tenantId: 3, userId: 7 } },
-    });
-    expect(request.tenantId).toBe(3);
+    expect(ctx).toEqual({});
+    expect(request.tenantId).toBeUndefined();
   });
 
-  it('rejects non-platform users selecting an unbound tenant', async () => {
-    prisma.tenantUser.findUnique.mockResolvedValue(null);
-    const request = {
-      headers: { 'x-tenant-id': '8' },
-      user: { id: 7, role: 'OWNER', tenantId: 3 },
-    };
+  it('未登录 + 白名单接口 + 非法 tenantId → 400', async () => {
+    const request: any = { query: { tenantId: 'abc' } };
 
-    await expect(interceptor.intercept(createContext(request), next)).rejects.toThrow(
-      ForbiddenException,
-    );
+    await expect(
+      runInterceptor(interceptor, request, PublicHandlers.prototype.publicOne),
+    ).rejects.toThrow(BadRequestException);
   });
 
-  it('rejects malformed tenant headers before role-specific tenant checks', async () => {
-    const request = {
-      headers: { 'x-tenant-id': 'abc' },
-      user: { id: 7, role: 'OWNER', tenantId: 3 },
-    };
+  it('白名单接口同样忽略请求头 tenantId（只认 query）', async () => {
+    const request: any = { headers: { 'x-tenant-id': '9' }, query: {} };
 
-    await expect(interceptor.intercept(createContext(request), next)).rejects.toThrow(
-      BadRequestException,
-    );
-    expect(prisma.tenantUser.findUnique).not.toHaveBeenCalled();
-  });
+    const ctx = await runInterceptor(interceptor, request, PublicHandlers.prototype.publicOne);
 
-  it('rejects repeated tenant headers to avoid ambiguous tenant context', async () => {
-    const request = {
-      headers: { 'x-tenant-id': ['3', '4'] },
-      user: { id: 7, role: 'OWNER', tenantId: 3 },
-    };
-
-    await expect(interceptor.intercept(createContext(request), next)).rejects.toThrow(
-      BadRequestException,
-    );
-    expect(prisma.tenantUser.findUnique).not.toHaveBeenCalled();
-  });
-
-  it('rejects users without any tenant binding', async () => {
-    const request = {
-      headers: {},
-      user: { id: 7, role: 'OWNER' },
-    };
-
-    await expect(interceptor.intercept(createContext(request), next)).rejects.toThrow(
-      UnauthorizedException,
-    );
+    expect(ctx).toEqual({});
+    expect(request.tenantId).toBeUndefined();
   });
 });

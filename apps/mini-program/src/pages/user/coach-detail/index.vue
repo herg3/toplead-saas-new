@@ -320,7 +320,6 @@ const loadCoach = async (id: number) => {
       showError: false,
       header: {
         Authorization: '',
-        'X-Tenant-Id': String(tenantId || ''),
       },
     },
   )

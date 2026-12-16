@@ -37,19 +37,6 @@ http.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`
     }
     
-    // 注入当前选中的商户ID（用于模拟查看）
-    const tenantData = localStorage.getItem('platform_current_tenant')
-    if (tenantData) {
-      try {
-        const tenant = JSON.parse(tenantData)
-        if (tenant?.id) {
-          config.headers['X-Tenant-Id'] = String(tenant.id)
-        }
-      } catch (e) {
-        // ignore
-      }
-    }
-    
     return config
   },
   (error) => {
