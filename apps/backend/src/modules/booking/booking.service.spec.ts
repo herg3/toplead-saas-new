@@ -22,6 +22,7 @@ describe('BookingService', () => {
 
   const prisma = {
     booking: {
+      findMany: jest.fn(),
       findFirst: jest.fn(),
       count: jest.fn(),
       create: jest.fn(),
@@ -63,6 +64,7 @@ describe('BookingService', () => {
       id: 10,
       tenantId: 1,
       courseId: 1,
+      storeId: 7,
       startTime: new Date('2099-04-06T12:00:00'),
       endTime: new Date('2099-04-06T13:00:00'),
       status: 'SCHEDULED',
@@ -350,6 +352,39 @@ describe('BookingService', () => {
       }),
     );
     expect(result).toEqual(expect.objectContaining({ status: 'WAITLIST' }));
+  });
+
+  it('booking 落库时继承排课的 storeId（手术 B-3）', async () => {
+    settingsService.getBookingRules.mockResolvedValue({
+      advanceBookingHours: 0,
+      latestBookingHours: 0,
+      dailyBookingLimit: 0,
+      weeklyBookingLimit: 0,
+    });
+    prisma.booking.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 99, tenantId: 1, status: 'CONFIRMED' });
+
+    await service.create(1, 7, { scheduleId: 10 });
+
+    expect(tx.booking.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ storeId: 7 }),
+      }),
+    );
+  });
+
+  it('findAll 支持按 storeId 过滤（手术 B-3）', async () => {
+    prisma.booking.findMany.mockResolvedValue([]);
+    prisma.booking.count.mockResolvedValue(0);
+
+    await service.findAll(1, { storeId: 7 } as any);
+
+    expect(prisma.booking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ tenantId: 1, storeId: 7 }),
+      }),
+    );
   });
 
   it('promotes first waitlist booking after confirmed booking is cancelled', async () => {

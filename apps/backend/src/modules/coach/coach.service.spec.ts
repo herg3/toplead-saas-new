@@ -2,6 +2,7 @@ import { CoachService } from './coach.service';
 
 describe('CoachService', () => {
   const prisma = {
+    store: { findFirst: jest.fn() },
     coach: {
       findFirst: jest.fn(),
       findMany: jest.fn(),

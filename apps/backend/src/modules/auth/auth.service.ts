@@ -52,8 +52,8 @@ export class AuthService {
   }
 
   async login(dto: LoginDto): Promise<TokenResponse> {
-    const user = await this.prisma.user.findUnique({
-      where: { phone: dto.phone },
+    const user = await this.prisma.user.findFirst({
+      where: { OR: [{ phone: dto.phone }, { nickname: dto.phone }] },
     });
 
     if (!user) {

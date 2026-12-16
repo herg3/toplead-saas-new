@@ -82,8 +82,8 @@ const form = reactive({
 
 const rules: FormRules = {
   phone: [
-    { required: true, message: '请输入账号手机号', trigger: 'blur' },
-    { pattern: /^1[3-9]\d{9}$/, message: '手机号格式不正确', trigger: 'blur' },
+    { required: true, message: '请输入手机号或账号', trigger: 'blur' },
+    { pattern: /^(1[3-9]\d{9}|[A-Za-z0-9_.-]{2,32})$/, message: '手机号或账号格式不正确', trigger: 'blur' },
   ],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
