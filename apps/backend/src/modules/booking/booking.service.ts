@@ -46,6 +46,7 @@ export class BookingService {
     const {
       userId,
       scheduleId,
+      storeId,
       status,
       startDate,
       endDate,
@@ -62,6 +63,9 @@ export class BookingService {
     }
     if (scheduleId) {
       where.scheduleId = scheduleId;
+    }
+    if (storeId) {
+      where.storeId = storeId;
     }
     if (status) {
       where.status = status as any;
@@ -227,6 +231,7 @@ export class BookingService {
             tenantId,
             userId,
             scheduleId: dto.scheduleId,
+            storeId: schedule.storeId ?? null,
             memberCardId: dto.memberCardId,
             bookingNo,
             status: 'WAITLIST',
@@ -241,6 +246,7 @@ export class BookingService {
           tenantId,
           userId,
           scheduleId: dto.scheduleId,
+          storeId: schedule.storeId ?? null,
           memberCardId: dto.memberCardId,
           bookingNo,
           verifyCode,

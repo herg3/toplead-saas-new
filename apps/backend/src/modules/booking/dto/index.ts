@@ -22,6 +22,12 @@ export class QueryBookingDto {
   @Type(() => Number)
   scheduleId?: number;
 
+  @ApiPropertyOptional({ description: '门店ID' })
+  @IsOptional()
+  @IsInt()
+  @Type(() => Number)
+  storeId?: number;
+
   @ApiPropertyOptional({ description: '预约状态' })
   @IsOptional()
   @IsString()
