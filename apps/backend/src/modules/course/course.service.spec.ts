@@ -33,6 +33,7 @@ describe('CourseService', () => {
   };
 
   const prisma = {
+    store: { findFirst: jest.fn() },
     course: {
       findFirst: jest.fn(),
     },

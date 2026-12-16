@@ -5,6 +5,7 @@
 
 import { Injectable, NotFoundException, BadRequestException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantStoreId } from '../store/store-resolver';
 import * as XLSX from 'xlsx';
 import { Response } from 'express';
 import {
@@ -1419,6 +1420,7 @@ export class CoachService {
         tenantId,
         courseId: course.id,
         coachId: coach.id,
+        storeId: await resolveTenantStoreId(this.prisma, tenantId),
         resourceId: dto.resourceId,
         startTime,
         endTime,
@@ -1458,6 +1460,7 @@ export class CoachService {
       conflicts: [],
     };
 
+    const coachBatchStoreId = await resolveTenantStoreId(this.prisma, tenantId);
     for (const dateStr of dto.dates) {
       const startTime = this.composeDateTime(dateStr, dto.startTime);
       const endTime = this.composeDateTime(dateStr, dto.endTime);
@@ -1488,6 +1491,7 @@ export class CoachService {
           tenantId,
           courseId: course.id,
           coachId: coach.id,
+          storeId: coachBatchStoreId,
           resourceId: dto.resourceId,
           startTime,
           endTime,

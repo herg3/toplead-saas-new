@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PublicCacheService } from '../../common/redis/public-cache.service';
+import { resolveTenantStoreId } from '../store/store-resolver';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SchedulePolicyService } from '../schedule-policy/schedule-policy.service';
 import { ScheduleNotificationService } from '../schedule-notification/schedule-notification.service';
@@ -766,6 +767,7 @@ export class CourseService {
         tenantId,
         courseId: dto.courseId,
         coachId: dto.coachId,
+        storeId: await resolveTenantStoreId(this.prisma, tenantId),
         resourceId: dto.resourceId,
         startTime,
         endTime,
@@ -856,12 +858,15 @@ export class CourseService {
       },
     });
 
+    const batchStoreId = await resolveTenantStoreId(this.prisma, tenantId);
+
     for (const item of candidates.successful) {
       await this.prisma.courseSchedule.create({
         data: {
           tenantId,
           courseId: dto.courseId,
           coachId: dto.coachId,
+          storeId: batchStoreId,
           seriesId: series.id,
           resourceId: dto.resourceId,
           startTime: item.startTime,

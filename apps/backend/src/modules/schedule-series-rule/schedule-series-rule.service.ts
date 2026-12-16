@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantStoreId } from '../store/store-resolver';
 import { ScheduleNotificationService } from '../schedule-notification/schedule-notification.service';
 import { SchedulePolicyService } from '../schedule-policy/schedule-policy.service';
 import {
@@ -206,6 +207,8 @@ export class ScheduleSeriesRuleService {
       }
     }
 
+    const seriesStoreId = await resolveTenantStoreId(this.prisma, tenantId);
+
     return this.prisma.$transaction(async (tx) => {
       const rule = await this.createRuleSource(tx, {
         tenantId,
@@ -247,6 +250,7 @@ export class ScheduleSeriesRuleService {
             tenantId,
             courseId: dto.courseId,
             coachId: dto.coachId,
+            storeId: seriesStoreId,
             seriesId: series.id,
             resourceId: dto.resourceId ?? null,
             startTime: item.startTime,
