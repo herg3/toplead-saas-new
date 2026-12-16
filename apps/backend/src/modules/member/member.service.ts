@@ -20,6 +20,8 @@ import {
   UpdateCardTemplateDto,
 } from './dto';
 import { Prisma } from '@prisma/client';
+import { LedgerType } from '@prisma/client';
+import { EntitlementService } from '../entitlement/entitlement.service';
 import { CustomerService } from '../customer/customer.service';
 import { CouponService } from '../coupon/coupon.service';
 
@@ -29,6 +31,7 @@ export class MemberService {
     private prisma: PrismaService,
     private readonly customerService: CustomerService,
     private readonly couponService: CouponService,
+    private readonly entitlementService: EntitlementService,
   ) {}
 
   /**
@@ -327,7 +330,7 @@ export class MemberService {
         storeId: await resolveTenantStoreId(this.prisma, tenantId),
         salesCoachId: salesCoach?.id ?? null,
         cardNo,
-        remainingTimes: template.times,
+        remainingTimes: template.times == null ? null : 0,
         expiredAt,
         saleAmount: template.price,
         saleSource: 'OWNER',
@@ -335,6 +338,17 @@ export class MemberService {
         status: 1,
       },
       include: { template: true },
+    });
+
+    await this.entitlementService.apply({
+      tenantId,
+      memberCardId: card.id,
+      memberId: card.userId,
+      type: LedgerType.ISSUE,
+      deltaQty: template.times ?? 0,
+      idempotencyKey: `card-issue:${card.id}`,
+      operatorType: 'STAFF',
+      remark: '开卡',
     });
 
     await this.customerService.recordCardOpening(tenantId, dto.userId, {
@@ -835,7 +849,7 @@ export class MemberService {
         saleLinkId: saleLink?.id ?? null,
         saleCode: saleLink?.code ?? null,
         cardNo,
-        remainingTimes: template.times,
+        remainingTimes: template.times == null ? null : 0,
         expiredAt,
         saleAmount: template.price,
         saleSource,
@@ -843,6 +857,17 @@ export class MemberService {
         status: 1,
       },
       include: { template: true },
+    });
+
+    await this.entitlementService.apply({
+      tenantId,
+      memberCardId: card.id,
+      memberId: card.userId,
+      type: LedgerType.ISSUE,
+      deltaQty: template.times ?? 0,
+      idempotencyKey: `card-issue:${card.id}`,
+      operatorType: 'STAFF',
+      remark: '购卡',
     });
 
     await this.customerService.recordCardOpening(tenantId, userId, {

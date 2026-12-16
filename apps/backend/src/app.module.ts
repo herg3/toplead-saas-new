@@ -24,6 +24,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { HealthModule } from './modules/health/health.module';
 import { ServiceModule } from './modules/service/service.module';
 import { StoreModule } from './modules/store/store.module';
+import { EntitlementModule } from './modules/entitlement/entitlement.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { CouponModule } from './modules/coupon/coupon.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
@@ -74,6 +75,7 @@ import { validateEnv } from './config/env.validation';
     HealthModule,
     ServiceModule,
     StoreModule,
+    EntitlementModule,
     PlatformModule,
     CouponModule,
     FeedbackModule,

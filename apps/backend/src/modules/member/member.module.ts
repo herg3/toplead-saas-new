@@ -9,9 +9,10 @@ import { MemberService } from './member.service';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { CustomerModule } from '../customer/customer.module';
 import { CouponModule } from '../coupon/coupon.module';
+import { EntitlementModule } from '../entitlement/entitlement.module';
 
 @Module({
-  imports: [PrismaModule, CustomerModule, CouponModule],
+  imports: [PrismaModule, CustomerModule, CouponModule, EntitlementModule],
   controllers: [MemberController],
   providers: [MemberService],
   exports: [MemberService],

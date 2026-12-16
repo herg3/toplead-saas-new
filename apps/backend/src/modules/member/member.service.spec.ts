@@ -43,11 +43,15 @@ describe('MemberService card sale links', () => {
     safeAwardPointsByEvent: jest.fn(),
   } as any;
 
+  const entitlementService = {
+    apply: jest.fn().mockResolvedValue(undefined),
+  } as any;
+
   let service: MemberService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new MemberService(prisma, customerService, couponService);
+    service = new MemberService(prisma, customerService, couponService, entitlementService);
     prisma.cardTemplate.findFirst.mockResolvedValue({
       id: 1,
       tenantId: 1,

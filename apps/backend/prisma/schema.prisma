@@ -692,9 +692,10 @@ model CardTemplate {
 
 /// 会员卡类型枚举
 enum CardType {
-  TIMES     // 次卡
-  DURATION  // 期限卡
-  UNLIMITED // 无限卡
+  TIMES        // 次卡
+  DURATION     // 期限卡
+  UNLIMITED    // 无限卡
+  STORED_VALUE // 储值卡
 }
 
 /// 会员卡实例表
@@ -717,6 +718,12 @@ model MemberCard {
   status          Int       @default(1) // 0已用完 1正常 2已过期 3已退款
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+
+  remainingBalance Decimal?  @db.Decimal(10, 2) // 储值余额（缓存，由权益流水推导）
+  paidUnitPrice    Decimal?  @db.Decimal(10, 2) // 实付单价（退卡折算用）
+  frozenUntil      DateTime? // 冻结到期时间
+  frozenDaysUsed   Int       @default(0) // 年度已冻结天数
+  boundCoachId     Int?      // 私教课包绑定教练
 
   tenant          Tenant    @relation(fields: [tenantId], references: [id])
   user            User      @relation(fields: [userId], references: [id])
@@ -1503,4 +1510,69 @@ model ScheduleNotificationTask {
   @@index([notificationType])
   @@index([createdAt])
   @@map("schedule_notification_tasks")
+}
+
+
+/// 权益流水（只增不改 —— 手术 C）
+enum LedgerType {
+  ISSUE
+  RENEW
+  CONSUME
+  REFUND
+  FREEZE
+  UNFREEZE
+  EXPIRE
+  TRANSFER
+  ADJUST
+}
+
+model EntitlementLedger {
+  id                 Int        @id @default(autoincrement())
+  tenantId           Int
+  storeId            Int?
+  memberCardId       Int
+  memberId           Int
+  type               LedgerType
+  deltaQty           Int?
+  deltaBalance       Decimal?   @db.Decimal(10, 2)
+  balanceQtyAfter    Int?
+  balanceAmountAfter Decimal?   @db.Decimal(10, 2)
+  refType            String?    @db.VarChar(30)
+  refId              Int?
+  idempotencyKey     String?    @unique @db.VarChar(120)
+  operatorType       String?    @db.VarChar(16)
+  operatorId         Int?
+  remark             String?    @db.VarChar(255)
+  createdAt          DateTime   @default(now())
+
+  @@index([tenantId, memberCardId, createdAt])
+  @@index([tenantId, memberId, type])
+  @@index([refType, refId])
+  @@map("entitlement_ledger")
+}
+
+model CardFreezeLog {
+  id           Int      @id @default(autoincrement())
+  tenantId     Int
+  memberCardId Int
+  fromDate     DateTime
+  toDate       DateTime
+  days         Int
+  operatorId   Int?
+  createdAt    DateTime @default(now())
+
+  @@index([tenantId, memberCardId])
+  @@map("card_freeze_logs")
+}
+
+model MemberViolation {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  memberId  Int
+  bookingId Int
+  type      String   @db.VarChar(30)
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, memberId, createdAt])
+  @@map("member_violations")
 }
