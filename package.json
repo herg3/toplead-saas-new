@@ -9,6 +9,7 @@
     "test:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target backend",
     "test:web-owner": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target web-owner",
     "test:web-platform": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target web-platform",
-    "test:mini-program": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target mini-program"
+    "test:mini-program": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target mini-program",
+    "check:tenant-isolation": "node scripts/check-tenant-isolation.js"
   }
 }
