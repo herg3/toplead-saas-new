@@ -159,6 +159,20 @@ export class TenantService {
         },
       });
 
+      // 手术 B：每个租户创建时同时生成一家默认门店（与存量回填口径一致）
+      const defaultStore = await tx.store.create({
+        data: {
+          tenantId: tenant.id,
+          name: dto.name,
+          code: 'S001',
+          address: dto.address,
+          phone: dto.phone ?? dto.contactPhone,
+          businessHours: dto.businessHours,
+          inviteCode,
+          status: 1,
+        },
+      });
+
       // 如果提供了老板手机号，或平台表单提供了联系人电话，创建账号并关联
       const ownerPhone = dto.ownerPhone ?? dto.contactPhone;
       if (ownerPhone) {
@@ -180,6 +194,7 @@ export class TenantService {
             tenantId: tenant.id,
             userId: owner.id,
             role: UserRole.OWNER,
+            storeId: defaultStore.id,
           },
         });
       }
