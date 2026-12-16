@@ -2,6 +2,7 @@ import { MemberService } from './member.service';
 
 describe('MemberService card sale links', () => {
   const prisma = {
+    store: { findFirst: jest.fn() },
     tenant: {
       findFirst: jest.fn(),
     },

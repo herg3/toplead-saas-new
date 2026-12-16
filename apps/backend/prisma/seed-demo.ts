@@ -180,6 +180,23 @@ async function main() {
     });
   }
 
+  // 5) 会员：13900000001 / 13900000002（USER 角色即可被会员列表搜到）
+  for (const [phone, nickname] of [
+    ['13900000001', '小明'],
+    ['13900000002', '小红'],
+  ] as const) {
+    const memberUser = await prisma.user.upsert({
+      where: { phone },
+      update: { password, role: UserRole.USER, status: 1, nickname },
+      create: { phone, nickname, password, role: UserRole.USER, status: 1 },
+    });
+    await prisma.tenantUser.upsert({
+      where: { tenantId_userId: { tenantId: tenant.id, userId: memberUser.id } },
+      update: { role: UserRole.USER, storeId },
+      create: { tenantId: tenant.id, userId: memberUser.id, role: UserRole.USER, storeId },
+    });
+  }
+
   console.log(
     JSON.stringify({
       tenantId: tenant.id,

@@ -5,6 +5,7 @@
 
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { resolveTenantStoreId } from '../store/store-resolver';
 import * as XLSX from 'xlsx';
 import { Response } from 'express';
 import {
@@ -323,6 +324,7 @@ export class MemberService {
         tenantId,
         userId: dto.userId,
         templateId: dto.templateId,
+        storeId: await resolveTenantStoreId(this.prisma, tenantId),
         salesCoachId: salesCoach?.id ?? null,
         cardNo,
         remainingTimes: template.times,
@@ -828,6 +830,7 @@ export class MemberService {
         tenantId,
         userId,
         templateId,
+        storeId: await resolveTenantStoreId(this.prisma, tenantId),
         salesCoachId,
         saleLinkId: saleLink?.id ?? null,
         saleCode: saleLink?.code ?? null,
