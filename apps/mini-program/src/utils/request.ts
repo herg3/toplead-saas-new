@@ -33,13 +33,6 @@ function getToken(): string {
 }
 
 /**
- * 获取租户 ID
- */
-function getTenantId(): string {
-  return uni.getStorageSync('tenantId') || '';
-}
-
-/**
  * 跳转登录页
  */
 function redirectToLogin() {
@@ -84,7 +77,6 @@ export function request<T = any>(config: RequestConfig): Promise<T> {
       header: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${getToken()}`,
-        'X-Tenant-Id': getTenantId(),
         ...header
       },
       success: (res: any) => {

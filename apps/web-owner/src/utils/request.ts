@@ -22,11 +22,6 @@ service.interceptors.request.use(
       config.headers.set('Authorization', `Bearer ${userStore.token}`)
     }
     
-    // 添加租户 ID
-    if (userStore.user?.tenantId) {
-      config.headers.set('X-Tenant-Id', String(userStore.user.tenantId))
-    }
-    
     return config
   },
   (error) => {

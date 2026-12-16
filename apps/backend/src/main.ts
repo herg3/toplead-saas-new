@@ -57,7 +57,7 @@ async function bootstrap() {
   app.enableCors({
     origin: parseCorsOrigin(configService.get('CORS_ORIGIN', '*')),
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Tenant-Id'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     credentials: true,
   });
   
@@ -77,15 +77,6 @@ async function bootstrap() {
         in: 'header',
       },
       'JWT-auth',
-    )
-    .addApiKey(
-      {
-        type: 'apiKey',
-        name: 'X-Tenant-Id',
-        in: 'header',
-        description: '租户 ID',
-      },
-      'tenant-header',
     )
     .build();
     
