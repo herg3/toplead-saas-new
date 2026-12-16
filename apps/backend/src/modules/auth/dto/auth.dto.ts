@@ -8,10 +8,10 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 
 export class LoginDto {
-  @ApiProperty({ description: '手机号', example: '13800000000' })
+  @ApiProperty({ description: '手机号或账号', example: '13800000000' })
   @IsString()
   @IsNotEmpty({ message: '手机号不能为空' })
-  @Matches(/^1[3-9]\d{9}$/, { message: '手机号格式不正确' })
+  @Matches(/^(1[3-9]\d{9}|[A-Za-z0-9_.-]{2,32})$/, { message: '手机号或账号格式不正确' })
   phone: string;
 
   @ApiProperty({ description: '密码', example: '123456' })
