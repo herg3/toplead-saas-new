@@ -43,12 +43,6 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '数字资产管理', icon: 'Collection' },
       },
       {
-        path: 'course-group-report',
-        name: 'CourseGroupReport',
-        component: () => import('@/views/course-group-report/index.vue'),
-        meta: { title: '课程拼团报表', icon: 'TrendCharts' },
-      },
-      {
         path: 'agreement',
         name: 'Agreement',
         component: () => import('@/views/agreement/index.vue'),

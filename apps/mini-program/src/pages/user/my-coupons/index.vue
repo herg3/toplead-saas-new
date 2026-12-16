@@ -13,49 +13,9 @@
         <view class="my-coupons-page__hero">
           <view class="my-coupons-page__hero-main">
             <text class="my-coupons-page__eyebrow">COUPON CENTER</text>
-            <text class="my-coupons-page__title">积分与优惠券集中管理</text>
+            <text class="my-coupons-page__title">我的优惠券</text>
             <text class="my-coupons-page__subtitle">
-              当前积分 {{ myPoints }}，支持兑换商城优惠券并查看使用状态。
-            </text>
-          </view>
-          <ThemeButton type="default" size="small" @click="goToPointRecords">积分明细</ThemeButton>
-        </view>
-
-        <view class="my-coupons-page__section">
-          <view class="my-coupons-page__section-head">
-            <text class="my-coupons-page__section-title">积分兑换</text>
-            <text class="my-coupons-page__section-tip">积分可直接兑换优惠券</text>
-          </view>
-
-          <view v-if="redeemRules.length > 0" class="my-coupons-page__redeem-list">
-            <view
-              v-for="rule in redeemRules"
-              :key="rule.id"
-              class="my-coupons-page__redeem-card"
-            >
-              <view class="my-coupons-page__redeem-main">
-                <text class="my-coupons-page__redeem-name">{{ rule.name }}</text>
-                <text class="my-coupons-page__redeem-desc">{{ formatRedeemBenefit(rule) }}</text>
-                <text class="my-coupons-page__redeem-meta">
-                  {{ rule.triggerValue }} 积分 · {{ rule.validDays }} 天有效
-                </text>
-              </view>
-              <ThemeButton
-                type="primary"
-                size="small"
-                :disabled="redeemingRuleId === rule.id || myPoints < rule.triggerValue"
-                :loading="redeemingRuleId === rule.id"
-                @click="handleRedeem(rule)"
-              >
-                {{ myPoints >= rule.triggerValue ? '立即兑换' : '积分不足' }}
-              </ThemeButton>
-            </view>
-          </view>
-
-          <view v-else class="my-coupons-page__redeem-empty">
-            <text class="my-coupons-page__redeem-empty-title">暂无可兑换优惠券</text>
-            <text class="my-coupons-page__redeem-empty-desc">
-              商家配置积分兑换规则后，用户可在这里直接用积分兑换优惠券。
+              查看可用、已使用与已过期的优惠券。
             </text>
           </view>
         </view>
@@ -78,7 +38,7 @@
           v-else-if="filteredCoupons.length === 0"
           icon="○"
           :title="`暂无${tabLabel}优惠券`"
-          subtitle="上课积累积分后，可在这里兑换并查看优惠券。"
+          subtitle="暂无可用优惠券"
         />
 
         <view v-else class="my-coupons-page__coupon-list">
@@ -120,14 +80,7 @@ import EmptyState from '@/components/empty-state.vue'
 import LoadingSpinner from '@/components/loading-spinner.vue'
 import PageTopBar from '@/components/page-top-bar.vue'
 import ThemeButton from '@/components/theme-button.vue'
-import {
-  getCouponRedeemRules,
-  getMyCoupons,
-  getMyPointRecords,
-  redeemCouponRule,
-  type CouponItem,
-  type CouponRedeemRule,
-} from '@/services/coupon-service'
+import { getMyCoupons, type CouponItem } from '@/services/coupon-service'
 import { usePageTheme } from '@/utils/page-theme'
 
 const { pageStyle } = usePageTheme()
@@ -139,9 +92,6 @@ const tabs = [
 
 const activeTab = ref(0)
 const allCoupons = ref<CouponItem[]>([])
-const redeemRules = ref<CouponRedeemRule[]>([])
-const myPoints = ref(0)
-const redeemingRuleId = ref<number | null>(null)
 const loading = ref(false)
 const refreshing = ref(false)
 
@@ -160,28 +110,9 @@ const loadCoupons = async () => {
   }
 }
 
-const loadPoints = async () => {
-  try {
-    const result = await getMyPointRecords({ page: 1, pageSize: 1 })
-    myPoints.value = result?.balance || 0
-  } catch (error) {
-    console.error('loadPoints failed', error)
-    myPoints.value = 0
-  }
-}
-
-const loadRedeemRules = async () => {
-  try {
-    redeemRules.value = await getCouponRedeemRules()
-  } catch (error) {
-    console.error('loadRedeemRules failed', error)
-    redeemRules.value = []
-  }
-}
-
 const onRefresh = async () => {
   refreshing.value = true
-  await Promise.all([loadCoupons(), loadPoints(), loadRedeemRules()])
+  await loadCoupons()
   refreshing.value = false
 }
 
@@ -200,13 +131,6 @@ const getCouponValueLabel = (coupon: CouponItem) => {
   return `¥${value % 1 === 0 ? value : value.toFixed(2)}`
 }
 
-const formatRedeemBenefit = (rule: CouponRedeemRule) => {
-  if (rule.couponType === 'discount') {
-    return `${Number(rule.couponValue || 0).toFixed(1)} 折券`
-  }
-  return `满减券 ¥${Number(rule.couponValue || 0).toFixed(2)}`
-}
-
 const formatExpire = (dateText: string) => {
   if (!dateText) return '有效期未设置'
   const date = new Date(dateText)
@@ -214,31 +138,6 @@ const formatExpire = (dateText: string) => {
   if (diffDays <= 0) return '已过期'
   if (diffDays <= 3) return `剩余 ${diffDays} 天`
   return `有效期至 ${date.getMonth() + 1}/${date.getDate()}`
-}
-
-const handleRedeem = async (rule: CouponRedeemRule) => {
-  if (redeemingRuleId.value || myPoints.value < Number(rule.triggerValue || 0)) return
-
-  redeemingRuleId.value = rule.id
-  try {
-    await redeemCouponRule(rule.id)
-    uni.showToast({
-      title: '兑换成功',
-      icon: 'success',
-    })
-    await Promise.all([loadCoupons(), loadPoints(), loadRedeemRules()])
-  } catch (error: any) {
-    uni.showToast({
-      title: error?.message || '兑换失败',
-      icon: 'none',
-    })
-  } finally {
-    redeemingRuleId.value = null
-  }
-}
-
-const goToPointRecords = () => {
-  uni.navigateTo({ url: '/pages/user/point-records/index' })
 }
 
 onShow(() => {

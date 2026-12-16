@@ -44,12 +44,6 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '课程管理', icon: 'Calendar', roles: ['OWNER'] },
       },
       {
-        path: 'course-group',
-        name: 'CourseGroup',
-        component: () => import('@/views/course-group/index.vue'),
-        meta: { title: '拼团管理', icon: 'Ticket', roles: ['OWNER'] },
-      },
-      {
         path: 'schedule-rules',
         name: 'ScheduleRules',
         component: () => import('@/views/schedule-rules/index.vue'),
@@ -84,12 +78,6 @@ const routes: RouteRecordRaw[] = [
         name: 'Order',
         component: () => import('@/views/order/index.vue'),
         meta: { title: '订单管理', icon: 'ShoppingCart', roles: ['OWNER'] },
-      },
-      {
-        path: 'mall',
-        name: 'Mall',
-        component: () => import('@/views/mall/index.vue'),
-        meta: { title: '商城中心', icon: 'ShoppingCart', roles: ['OWNER'] },
       },
       {
         path: 'activity',

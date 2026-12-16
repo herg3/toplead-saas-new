@@ -16,7 +16,6 @@ import type {
   TenantUserGroup,
   DigitalTrainingPlan,
   PlatformAgreement,
-  CourseGroupReport,
   AgreementType,
   LoginParams,
   LoginResult,
@@ -280,15 +279,6 @@ export const digitalAssetApi = {
 }
 
 // ============== 协议管理 API ==============
-export const courseGroupReportApi = {
-  getReport: (params?: {
-    tenantId?: number
-    startDate?: string
-    endDate?: string
-  }): Promise<CourseGroupReport> =>
-    http.get('/platform/course-groups/report', { params }),
-}
-
 export const agreementApi = {
   getList: (): Promise<PlatformAgreement[]> =>
     http.get('/platform/agreements'),

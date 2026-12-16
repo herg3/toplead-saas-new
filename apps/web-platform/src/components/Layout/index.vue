@@ -42,11 +42,6 @@
           <template #title>数字资产管理</template>
         </el-menu-item>
 
-        <el-menu-item index="/course-group-report">
-          <el-icon><TrendCharts /></el-icon>
-          <template #title>课程拼团报表</template>
-        </el-menu-item>
-
         <el-menu-item index="/agreement">
           <el-icon><DocumentChecked /></el-icon>
           <template #title>协议管理</template>

@@ -107,12 +107,6 @@ async function upsertOfficialTenant() {
     create: { tenantId: tenant.id, storeName: name },
   });
 
-  await prisma.mallConfig.upsert({
-    where: { tenantId: tenant.id },
-    update: { enabled: tenant.mallEnabled },
-    create: { tenantId: tenant.id, enabled: tenant.mallEnabled },
-  });
-
   const owner = await prisma.user.upsert({
     where: { phone: ownerPhone },
     update: {

@@ -102,9 +102,6 @@ export class BookingService {
           memberCard: {
             select: { id: true, cardNo: true },
           },
-          courseEntitlement: {
-            select: { id: true, courseId: true, remainingUses: true, status: true },
-          },
         },
         skip,
         take: pageSize,
@@ -145,7 +142,6 @@ export class BookingService {
         memberCard: {
           include: { template: true },
         },
-        courseEntitlement: true,
       },
     });
 
@@ -185,10 +181,6 @@ export class BookingService {
       throw new BadRequestException('您已预约该课程');
     }
 
-    if (dto.memberCardId && dto.courseEntitlementId) {
-      throw new BadRequestException('会员卡和课程权益不能同时使用');
-    }
-
     let memberCard = null;
     if (dto.memberCardId) {
       memberCard = await this.prisma.memberCard.findFirst({
@@ -211,17 +203,6 @@ export class BookingService {
       if (memberCard.expiredAt && memberCard.expiredAt < new Date()) {
         throw new BadRequestException('会员卡已过期');
       }
-    }
-
-    let courseEntitlement = null;
-    if (dto.courseEntitlementId) {
-      courseEntitlement = await this.validateCourseEntitlementForBooking(
-        this.prisma,
-        tenantId,
-        userId,
-        schedule.courseId,
-        dto.courseEntitlementId,
-      );
     }
 
     const bookingNo = this.generateBookingNo(tenantId);
@@ -247,7 +228,6 @@ export class BookingService {
             userId,
             scheduleId: dto.scheduleId,
             memberCardId: dto.memberCardId,
-            courseEntitlementId: dto.courseEntitlementId,
             bookingNo,
             status: 'WAITLIST',
             waitlistOrder,
@@ -262,7 +242,6 @@ export class BookingService {
           userId,
           scheduleId: dto.scheduleId,
           memberCardId: dto.memberCardId,
-          courseEntitlementId: dto.courseEntitlementId,
           bookingNo,
           verifyCode,
           status: 'CONFIRMED',
@@ -275,10 +254,6 @@ export class BookingService {
           where: { id: memberCard.id },
           data: { remainingTimes: { decrement: 1 } },
         });
-      }
-
-      if (courseEntitlement) {
-        await this.consumeCourseEntitlement(tx, courseEntitlement.id);
       }
 
       return newBooking;
@@ -299,7 +274,6 @@ export class BookingService {
       include: {
         schedule: true,
         memberCard: { include: { template: true } },
-        courseEntitlement: true,
       },
     });
 
@@ -373,9 +347,6 @@ export class BookingService {
         },
       });
       await this.trainingRecordService.upsertFromBooking(tenantId, booking.id, tx);
-    });
-    await this.couponService.safeAwardPointsByEvent(tenantId, booking.userId, 'BOOKING_VERIFIED', {
-      relatedId: booking.id,
     });
 
     return {
@@ -461,9 +432,6 @@ export class BookingService {
       await this.trainingRecordService.upsertFromBooking(tenantId, bookingId, tx);
       return updatedBooking;
     });
-    await this.couponService.safeAwardPointsByEvent(tenantId, booking.userId, 'CLASS_COMPLETED', {
-      relatedId: bookingId,
-    });
     return updatedBooking;
   }
 
@@ -532,7 +500,6 @@ export class BookingService {
       scheduleId: number;
       status?: string;
       memberCardId: number | null;
-      courseEntitlementId?: number | null;
       memberCard?: {
         template?: {
           type?: string;
@@ -566,16 +533,6 @@ export class BookingService {
         await tx.memberCard.update({
           where: { id: booking.memberCardId! },
           data: { remainingTimes: { increment: 1 } },
-        });
-      }
-
-      if (booking.courseEntitlementId) {
-        await tx.courseEntitlement.update({
-          where: { id: booking.courseEntitlementId },
-          data: {
-            remainingUses: { increment: 1 },
-            status: 'ACTIVE',
-          },
         });
       }
 
@@ -852,14 +809,6 @@ export class BookingService {
           candidate.userId,
           candidate.memberCardId,
         );
-        const courseEntitlement = await this.validatePromotionCourseEntitlement(
-          tx,
-          candidate.tenantId,
-          candidate.userId,
-          schedule.courseId,
-          candidate.courseEntitlementId,
-        );
-
         await tx.booking.update({
           where: { id: candidate.id },
           data: {
@@ -879,10 +828,6 @@ export class BookingService {
             where: { id: memberCard.id },
             data: { remainingTimes: { decrement: 1 } },
           });
-        }
-
-        if (courseEntitlement) {
-          await this.consumeCourseEntitlement(tx, courseEntitlement.id);
         }
 
         await this.scheduleNotificationService.createForWaitlistPromoted(tx, {
@@ -945,84 +890,6 @@ export class BookingService {
     }
 
     return memberCard;
-  }
-
-  private async validatePromotionCourseEntitlement(
-    tx: Prisma.TransactionClient | PrismaService,
-    tenantId: number,
-    userId: number,
-    courseId: number,
-    courseEntitlementId?: number | null,
-  ) {
-    if (!courseEntitlementId) {
-      return null;
-    }
-
-    return this.validateCourseEntitlementForBooking(
-      tx,
-      tenantId,
-      userId,
-      courseId,
-      courseEntitlementId,
-    );
-  }
-
-  private async validateCourseEntitlementForBooking(
-    tx: Prisma.TransactionClient | PrismaService,
-    tenantId: number,
-    userId: number,
-    courseId: number,
-    courseEntitlementId: number,
-  ) {
-    const courseEntitlement = await tx.courseEntitlement.findFirst({
-      where: {
-        id: courseEntitlementId,
-        tenantId,
-        userId,
-        courseId,
-        status: 'ACTIVE',
-        remainingUses: { gt: 0 },
-      },
-    });
-
-    if (!courseEntitlement) {
-      throw new BadRequestException('课程权益不可用');
-    }
-
-    return courseEntitlement;
-  }
-
-  private async consumeCourseEntitlement(
-    tx: Prisma.TransactionClient | PrismaService,
-    courseEntitlementId: number,
-  ) {
-    const courseEntitlement = await tx.courseEntitlement.findFirst({
-      where: {
-        id: courseEntitlementId,
-        status: 'ACTIVE',
-        remainingUses: { gt: 0 },
-      },
-    });
-
-    if (!courseEntitlement) {
-      throw new BadRequestException('课程权益不可用');
-    }
-
-    const result = await tx.courseEntitlement.updateMany({
-      where: {
-        id: courseEntitlementId,
-        status: 'ACTIVE',
-        remainingUses: courseEntitlement.remainingUses,
-      },
-      data: {
-        remainingUses: { decrement: 1 },
-        status: courseEntitlement.remainingUses <= 1 ? 'USED' : 'ACTIVE',
-      },
-    });
-
-    if (result.count === 0) {
-      throw new BadRequestException('课程权益已被使用，请刷新后重试');
-    }
   }
 
   private async normalizeWaitlistOrders(

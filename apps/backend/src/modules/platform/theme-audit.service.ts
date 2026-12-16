@@ -182,7 +182,6 @@ export class ThemeAuditService {
         await this.publicCacheService.invalidateAgreement(String(JSON.parse(audit.afterData)?.type || ''));
       } else {
         await this.publicCacheService.invalidateTheme(audit.tenantId);
-        await this.publicCacheService.invalidateMallPublic(audit.tenantId);
       }
     }
 
@@ -249,7 +248,6 @@ export class ThemeAuditService {
 
     if (autoApproved) {
       await this.publicCacheService.invalidateTheme(tenantId);
-      await this.publicCacheService.invalidateMallPublic(tenantId);
     }
 
     return audit;

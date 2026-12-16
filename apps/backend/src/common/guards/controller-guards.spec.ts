@@ -11,14 +11,6 @@ import {
   CustomerTagController,
 } from '../../modules/customer/customer.controller';
 import {
-  CourseGroupEntitlementController,
-  CourseGroupOwnerRuleController,
-  CourseGroupOwnerSessionController,
-  CourseGroupPlatformController,
-  CourseGroupPublicController,
-  CourseGroupUserController,
-} from '../../modules/course-group/course-group.controller';
-import {
   AgreementPublicController,
   PlatformAgreementController,
 } from '../../modules/platform/agreement.controller';
@@ -41,7 +33,6 @@ describe('controller guard metadata regression', () => {
     ThemeAuditController,
     PlatformAgreementController,
     PlatformDigitalAssetsController,
-    CourseGroupPlatformController,
   ])('keeps %p platform-only', (controller) => {
     expect(getClassGuards(controller)).toContain(PlatformAuthGuard);
   });
@@ -50,8 +41,6 @@ describe('controller guard metadata regression', () => {
     CustomerOwnerController,
     CustomerTagController,
     CoachSalesController,
-    CourseGroupOwnerRuleController,
-    CourseGroupOwnerSessionController,
   ])('keeps %p owner-only', (controller) => {
     expect(getClassGuards(controller)).toContain(OwnerAuthGuard);
   });
@@ -61,41 +50,26 @@ describe('controller guard metadata regression', () => {
   });
 
   it.each([
-    'getPointStats',
-    'getPointRewardRules',
-    'updatePointRewardRule',
-    'togglePointRewardRule',
-    'getOwnerPointRecords',
-    'getPointReports',
-    'getOwnerPointRedeemItems',
-    'createPointRedeemItem',
-    'updatePointRedeemItem',
-    'togglePointRedeemItem',
+    'getRules',
+    'createRule',
+    'updateRule',
+    'deleteRule',
+    'toggleRule',
+    'issueCoupon',
+    'batchIssueCoupon',
+    'getCoupons',
   ])('keeps coupon owner method %s owner-only', (methodName) => {
     expect(getMethodGuards(CouponController, methodName)).toContain(OwnerAuthGuard);
   });
 
-  it.each([
-    'getMyCoupons',
-    'getMyPoints',
-    'dailyCheckIn',
-    'getMyPointTasks',
-    'getMyPointRedeemItems',
-    'getMyPointRedeemOrders',
-    'redeemPointItem',
-  ])('keeps coupon user method %s jwt-protected', (methodName) => {
-    expect(getMethodGuards(CouponController, methodName)).toContain(JwtAuthGuard);
-  });
-
-  it.each([CourseGroupUserController, CourseGroupEntitlementController])(
-    'keeps %p current-user endpoints jwt-protected',
-    (controller) => {
-      expect(getClassGuards(controller)).toContain(JwtAuthGuard);
+  it.each(['getMyCoupons'])(
+    'keeps coupon user method %s jwt-protected',
+    (methodName) => {
+      expect(getMethodGuards(CouponController, methodName)).toContain(JwtAuthGuard);
     },
   );
 
   it('keeps public lookup controllers without class-level guards', () => {
-    expect(getClassGuards(CourseGroupPublicController)).toEqual([]);
     expect(getClassGuards(AgreementPublicController)).toEqual([]);
   });
 });

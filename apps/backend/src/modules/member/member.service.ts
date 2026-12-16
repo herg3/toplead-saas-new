@@ -344,9 +344,6 @@ export class MemberService {
     if (salesCoach) {
       await this.customerService.syncCardSaleEarningForCard(tenantId, card.id);
     }
-    await this.couponService.safeAwardPointsByEvent(tenantId, dto.userId, 'MEMBER_CARD_PURCHASED', {
-      relatedId: card.id,
-    });
 
     return card;
   }
@@ -854,9 +851,6 @@ export class MemberService {
     if (salesCoachId) {
       await this.customerService.syncCardSaleEarningForCard(tenantId, card.id);
     }
-    await this.couponService.safeAwardPointsByEvent(tenantId, userId, 'MEMBER_CARD_PURCHASED', {
-      relatedId: card.id,
-    });
     if (saleLink) {
       await (this.prisma as any).coachCardSaleLink.update({
         where: { id: saleLink.id },
@@ -891,9 +885,6 @@ export class MemberService {
           status: 'PENDING',
           rewardAmount: new Prisma.Decimal(0),
         },
-      });
-      await this.couponService.safeAwardPointsByEvent(tenantId, userId, 'INVITE_NEW_CUSTOMER', {
-        relatedId: card.id,
       });
     }
 

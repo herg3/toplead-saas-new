@@ -9,11 +9,6 @@ export class PublicCacheService {
     courseScheduleDetail: 120,
     activityList: 120,
     activityDetail: 120,
-    mallConfig: 600,
-    mallCategories: 600,
-    mallProducts: 180,
-    mallProductDetail: 180,
-    mallProductReviews: 120,
     agreement: 1800,
   };
 
@@ -72,52 +67,6 @@ export class PublicCacheService {
     return this.redisService.deleteByPrefix(`${this.getActivityPrefix(tenantId)}:`);
   }
 
-  async getMallConfig<T>(tenantId: number, loader: () => Promise<T>) {
-    return this.getOrSetJson(`${this.getMallPrefix(tenantId)}:config`, this.ttl.mallConfig, loader);
-  }
-
-  async getMallCategories<T>(tenantId: number, loader: () => Promise<T>) {
-    return this.getOrSetJson(
-      `${this.getMallPrefix(tenantId)}:categories`,
-      this.ttl.mallCategories,
-      loader,
-    );
-  }
-
-  async getMallProducts<T>(
-    tenantId: number,
-    filters: { categoryId?: number; keyword?: string },
-    loader: () => Promise<T>,
-  ) {
-    const key = [
-      this.getMallPrefix(tenantId),
-      'products',
-      `category:${filters.categoryId || 0}`,
-      `keyword:${this.normalizeSegment(filters.keyword)}`,
-    ].join(':');
-    return this.getOrSetJson(key, this.ttl.mallProducts, loader);
-  }
-
-  async getMallProductDetail<T>(tenantId: number, productId: number, loader: () => Promise<T>) {
-    return this.getOrSetJson(
-      `${this.getMallPrefix(tenantId)}:product:${productId}`,
-      this.ttl.mallProductDetail,
-      loader,
-    );
-  }
-
-  async getMallProductReviews<T>(tenantId: number, productId: number, loader: () => Promise<T>) {
-    return this.getOrSetJson(
-      `${this.getMallPrefix(tenantId)}:reviews:${productId}`,
-      this.ttl.mallProductReviews,
-      loader,
-    );
-  }
-
-  async invalidateMallPublic(tenantId: number) {
-    return this.redisService.deleteByPrefix(`${this.getMallPrefix(tenantId)}:`);
-  }
-
   async getAgreement<T>(type: string, loader: () => Promise<T>) {
     return this.getOrSetJson(
       `${this.getAgreementPrefix()}:type:${this.normalizeSegment(type.toUpperCase())}`,
@@ -153,10 +102,6 @@ export class PublicCacheService {
 
   private getActivityPrefix(tenantId: number) {
     return `public-cache:activity:tenant:${tenantId}`;
-  }
-
-  private getMallPrefix(tenantId: number) {
-    return `public-cache:mall:tenant:${tenantId}`;
   }
 
   private getAgreementPrefix() {

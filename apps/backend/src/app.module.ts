@@ -26,11 +26,9 @@ import { ServiceModule } from './modules/service/service.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { CouponModule } from './modules/coupon/coupon.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
-import { MallModule } from './modules/mall/mall.module';
 import { ActivityModule } from './modules/activity/activity.module';
 import { TrainingRecordModule } from './modules/training-record/training-record.module';
 import { TrainingPlanModule } from './modules/training-plan/training-plan.module';
-import { CourseGroupModule } from './modules/course-group/course-group.module';
 import { CustomerModule } from './modules/customer/customer.module';
 import { ScheduleResourceModule } from './modules/schedule-resource/schedule-resource.module';
 import { ScheduleNotificationModule } from './modules/schedule-notification/schedule-notification.module';
@@ -77,11 +75,9 @@ import { validateEnv } from './config/env.validation';
     PlatformModule,
     CouponModule,
     FeedbackModule,
-    MallModule,
     ActivityModule,
     TrainingRecordModule,
     TrainingPlanModule,
-    CourseGroupModule,
     CustomerModule,
     ScheduleResourceModule,
     ScheduleNotificationModule,

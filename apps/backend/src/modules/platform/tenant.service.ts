@@ -159,13 +159,6 @@ export class TenantService {
         },
       });
 
-      await tx.mallConfig.create({
-        data: {
-          tenantId: tenant.id,
-          enabled: dto.mallEnabled ?? false,
-        },
-      });
-
       // 如果提供了老板手机号，或平台表单提供了联系人电话，创建账号并关联
       const ownerPhone = dto.ownerPhone ?? dto.contactPhone;
       if (ownerPhone) {
@@ -254,19 +247,6 @@ export class TenantService {
         },
       });
 
-      if (dto.mallEnabled !== undefined) {
-        await tx.mallConfig.upsert({
-          where: { tenantId: id },
-          create: {
-            tenantId: id,
-            enabled: dto.mallEnabled,
-          },
-          update: {
-            enabled: dto.mallEnabled,
-          },
-        });
-      }
-
       if (dto.name !== undefined || dto.listImage !== undefined) {
         await tx.tenantTheme.upsert({
           where: { tenantId: id },
@@ -318,13 +298,6 @@ export class TenantService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.tenant.update({ where: { id }, data });
-      if (dto.mallEnabled !== undefined) {
-        await tx.mallConfig.upsert({
-          where: { tenantId: id },
-          create: { tenantId: id, enabled: dto.mallEnabled },
-          update: { enabled: dto.mallEnabled },
-        });
-      }
       await tx.auditLog.create({
         data: {
           tenantId: id,
@@ -821,7 +794,6 @@ export class TenantService {
 
   private async invalidateTenantPublicCaches(tenantId: number) {
     await this.publicCacheService.invalidateTheme(tenantId);
-    await this.publicCacheService.invalidateMallPublic(tenantId);
     await this.publicCacheService.invalidateActivityPublic(tenantId);
   }
 }

@@ -279,7 +279,6 @@ export class ThemeService {
 
       if (autoApproved) {
         await this.publicCacheService.invalidateTheme(tenantId);
-        await this.publicCacheService.invalidateMallPublic(tenantId);
       }
 
       this.logger.log(`Theme audit submitted for tenant ${tenantId}, status=${result.status}`);

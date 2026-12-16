@@ -55,7 +55,7 @@
       <view class="menu-card" :style="cardStyle">
         <view class="menu-card__head">
           <text class="menu-card__title">业务功能</text>
-          <text class="menu-card__tip">预约、卡包、商城、优惠券、积分一站式管理</text>
+          <text class="menu-card__tip">预约、卡包、优惠券一站式管理</text>
         </view>
 
         <view
@@ -126,7 +126,6 @@ import AppIcon from '@/components/AppIcon.vue'
 import CustomTabBar from '@/components/CustomTabBar/index.vue'
 import { API, getApiOrigin } from '@/services/api'
 import { getProfile } from '@/services/auth-service'
-import { getMyPointRecords } from '@/services/coupon-service'
 import { useThemeStore } from '@/store/theme'
 import { useUserStore } from '@/store/user'
 import { formatPhone } from '@/utils/formatters'
@@ -140,9 +139,6 @@ type MenuKey =
   | 'cards'
   | 'bookings'
   | 'coupons'
-  | 'points'
-  | 'mall'
-  | 'mall-orders'
   | 'coach'
   | 'training'
   | 'purchase-history'
@@ -167,7 +163,6 @@ const { pageStyle: themePageStyle } = usePageTheme()
 const statusBarHeight = ref(0)
 const bookingCount = ref(0)
 const cardCount = ref(0)
-const pointsBalance = ref(0)
 
 const theme = computed(() => resolveThemeConfig(themeConfig.value as any))
 
@@ -179,7 +174,7 @@ const displayPhone = computed(() => formatPhone(userStore.userInfo?.phone || '')
 const memberBadge = computed(() => (userStore.isLogin ? 'MEMBER' : 'GUEST'))
 
 const profileMeta = computed(() => {
-  if (!userStore.isLogin) return '登录后查看卡包、预约、商城与优惠券'
+  if (!userStore.isLogin) return '登录后查看卡包、预约与优惠券'
   const parts = [displayPhone.value || '手机号未绑定', `${coachLabel.value}服务`]
   return parts.join(' · ')
 })
@@ -226,28 +221,18 @@ const quickStats = computed(() => [
     unit: '张',
     hint: '会员卡与课卡',
   },
-  {
-    key: 'coupons' as MenuKey,
-    label: '积分余额',
-    value: userStore.isLogin ? String(pointsBalance.value) : '--',
-    unit: '分',
-    hint: '点击兑换',
-  },
 ])
 
 const serviceMenus = computed<MenuItem[]>(() => [
   { key: 'cards', title: '我的卡片', desc: '会员卡、课卡与剩余次数', icon: 'card' },
   { key: 'bookings', title: '我的预约', desc: '待上课、已完成与已取消', icon: 'calendar', badge: '预约', badgeTone: 'default' },
-  { key: 'coupons', title: '积分兑换', desc: '用积分兑换优惠券，查看可用券', icon: 'star', badge: '兑换', badgeTone: 'positive' },
-  { key: 'points', title: '积分记录', desc: '积分明细与当前可用余额', icon: 'gem' },
-  { key: 'mall', title: '商城', desc: '商品浏览、购物车与下单', icon: 'shopping-cart', badge: '商城', badgeTone: 'positive' },
-  { key: 'mall-orders', title: '商城订单', desc: '支付、发货与收货记录', icon: 'receipt' },
+  { key: 'coupons', title: '我的优惠券', desc: '查看可用与历史优惠券', icon: 'star', badge: '券', badgeTone: 'positive' },
   { key: 'coach', title: `我的${coachLabel.value}`, desc: '查看服务你的教练信息', icon: 'coach' },
   { key: 'training', title: '训练记录', desc: '课程与到店训练记录', icon: 'chart' },
 ])
 
 const supportMenus = computed<MenuItem[]>(() => [
-  { key: 'purchase-history', title: '购买记录', desc: '卡项与商城购买历史', icon: 'list' },
+  { key: 'purchase-history', title: '购买记录', desc: '卡项购买历史', icon: 'list' },
   { key: 'feedback', title: '意见反馈', desc: '提交问题与运营建议', icon: 'help' },
   { key: 'settings', title: '设置', desc: '消息、隐私与通用配置', icon: 'settings' },
   { key: 'about', title: '关于我们', desc: '品牌介绍与服务说明', icon: 'globe' },
@@ -278,20 +263,6 @@ const goMyBookings = () => {
 const goMyCoupons = () => {
   if (!ensureAuth()) return
   uni.navigateTo({ url: '/pages/user/my-coupons/index' })
-}
-
-const goPoints = () => {
-  if (!ensureAuth()) return
-  uni.navigateTo({ url: '/pages/user/point-records/index' })
-}
-
-const goMall = () => {
-  uni.navigateTo({ url: '/pages/mall/index' })
-}
-
-const goMallOrders = () => {
-  if (!ensureAuth()) return
-  uni.navigateTo({ url: '/pages/mall/orders/index' })
 }
 
 const goCoach = () => {
@@ -344,9 +315,6 @@ const handleMenuTap = (key: MenuKey) => {
     cards: goMyCards,
     bookings: goMyBookings,
     coupons: goMyCoupons,
-    points: goPoints,
-    mall: goMall,
-    'mall-orders': goMallOrders,
     coach: goCoach,
     training: goTraining,
     'purchase-history': goPurchaseHistory,
@@ -370,14 +338,12 @@ const loadProfileStats = async () => {
   if (!userStore.isLogin) {
     bookingCount.value = 0
     cardCount.value = 0
-    pointsBalance.value = 0
     return
   }
 
-  const [bookings, cards, points] = await Promise.allSettled([
+  const [bookings, cards] = await Promise.allSettled([
     get<unknown>(API.BOOKING.LIST, undefined, { showLoading: false, showError: false }),
     get<unknown>(API.CARD.LIST, undefined, { showLoading: false, showError: false }),
-    getMyPointRecords({ pageSize: 1 }),
   ])
 
   if (bookings.status === 'fulfilled') {
@@ -392,13 +358,6 @@ const loadProfileStats = async () => {
   } else {
     console.error('loadProfileStats cards failed', cards.reason)
     cardCount.value = 0
-  }
-
-  if (points.status === 'fulfilled') {
-    pointsBalance.value = Number(points.value?.balance || 0)
-  } else {
-    console.error('loadProfileStats points failed', points.reason)
-    pointsBalance.value = 0
   }
 }
 

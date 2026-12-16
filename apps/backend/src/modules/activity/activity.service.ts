@@ -211,9 +211,6 @@ export class ActivityService {
           })
         : tx.activityRegistration.create({ data });
     });
-    await this.couponService.safeAwardPointsByEvent(tenantId, userId, 'ACTIVITY_REGISTERED', {
-      relatedId: registration.id,
-    });
 
     return {
       success: true,
@@ -316,9 +313,6 @@ export class ActivityService {
         paymentAmountCents: registration.activity.priceCents || registration.paymentAmountCents || 0,
       },
     });
-    await this.couponService.safeAwardPointsByEvent(tenantId, userId, 'ACTIVITY_PAID', {
-      relatedId: registration.id,
-    });
     return { success: true, registration: updated };
   }
 
@@ -342,9 +336,6 @@ export class ActivityService {
       where: { id: registration.id },
       data: { status: 'COMPLETED' },
       include: { user: { select: { id: true, nickname: true, phone: true, avatar: true } } },
-    });
-    await this.couponService.safeAwardPointsByEvent(tenantId, registration.userId, 'ACTIVITY_COMPLETED', {
-      relatedId: registration.id,
     });
     return this.mapRegistration(updated);
   }

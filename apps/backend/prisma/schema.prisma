@@ -42,18 +42,9 @@ model User {
   customerTagAssignments CustomerTagAssignment[] @relation("CustomerTagAssignmentUser")
   feedbacks       Feedback[]
   coachProfile    Coach?
-  mallAddresses   MallUserAddress[]
-  mallCartItems   MallCartItem[]
-  mallOrders      MallOrder[]
-  mallReviews     MallProductReview[]
   activityRegistrations ActivityRegistration[]
   trainingRecords TrainingRecord[]
   trainingRecordImages TrainingRecordImage[]
-  ledCourseGroupSessions CourseGroupSession[] @relation("CourseGroupLeader")
-  courseGroupParticipants CourseGroupParticipant[]
-  courseGroupOrders CourseGroupOrder[]
-  courseEntitlements CourseEntitlement[]
-  pointRedeemOrders PointRedeemOrder[]
 
   @@index([phone])
   @@index([openid])
@@ -115,28 +106,12 @@ model Tenant {
   coaches         Coach[]
   serviceSections ServiceSection[]
   subscriptions   TenantSubscription[]
-  mallConfig      MallConfig?
-  mallCategories  MallCategory[]
-  mallProducts    MallProduct[]
-  mallProductSkus MallProductSku[]
-  mallAddresses   MallUserAddress[]
-  mallCartItems   MallCartItem[]
-  mallOrders      MallOrder[]
-  mallShipments   MallShipment[]
-  mallReviews     MallProductReview[]
   activities      Activity[]
   activityRegistrations ActivityRegistration[]
   trainingRecords TrainingRecord[]
   trainingRecordImages TrainingRecordImage[]
   trainingPlans TrainingPlan[]
   trainingPlanTemplates TrainingPlanTemplate[]
-  courseGroupRules CourseGroupRule[]
-  courseGroupSessions CourseGroupSession[]
-  courseGroupParticipants CourseGroupParticipant[]
-  courseGroupOrders CourseGroupOrder[]
-  courseEntitlements CourseEntitlement[]
-  pointRedeemItems PointRedeemItem[]
-  pointRedeemOrders PointRedeemOrder[]
 
   @@index([status])
   @@map("tenants")
@@ -181,263 +156,6 @@ model TenantTheme {
 }
 
 /// 主营业务板块
-model MallConfig {
-  id              Int      @id @default(autoincrement())
-  tenantId        Int      @unique
-  enabled         Boolean  @default(false)
-  supportExpress  Boolean  @default(true)
-  orderNotice     String?  @db.Text
-  afterSalePolicy String?  @db.Text
-  autoConfirmDays Int      @default(7)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
-
-  @@map("mall_configs")
-}
-
-enum MallProductType {
-  PHYSICAL
-  VIRTUAL
-}
-
-enum MallOrderStatus {
-  PENDING_PAYMENT
-  PAID
-  CLOSED
-  SHIPPED
-  COMPLETED
-}
-
-model MallCategory {
-  id        Int      @id @default(autoincrement())
-  tenantId  Int
-  name      String   @db.VarChar(50)
-  sortOrder Int      @default(0)
-  status    Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tenant    Tenant        @relation(fields: [tenantId], references: [id])
-  products  MallProduct[]
-
-  @@index([tenantId])
-  @@index([status])
-  @@map("mall_categories")
-}
-
-model MallProduct {
-  id        Int             @id @default(autoincrement())
-  tenantId  Int
-  categoryId Int?
-  name      String          @db.VarChar(100)
-  subtitle  String?         @db.VarChar(255)
-  cover     String?         @db.VarChar(500)
-  imagesJson String?        @db.Text
-  detail    String?         @db.Text
-  type      MallProductType @default(PHYSICAL)
-  status    Int             @default(0)
-  sortOrder Int             @default(0)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-
-  tenant    Tenant          @relation(fields: [tenantId], references: [id])
-  category  MallCategory?   @relation(fields: [categoryId], references: [id])
-  skus      MallProductSku[]
-  cartItems MallCartItem[]
-  orderItems MallOrderItem[]
-  reviews   MallProductReview[]
-
-  @@index([tenantId])
-  @@index([categoryId])
-  @@index([status])
-  @@map("mall_products")
-}
-
-model MallProductSku {
-  id          Int         @id @default(autoincrement())
-  tenantId    Int
-  productId   Int
-  skuCode     String?     @db.VarChar(50)
-  name        String      @default("default") @db.VarChar(100)
-  specJson    String?     @db.Text
-  price       Decimal     @db.Decimal(10, 2)
-  marketPrice Decimal?    @db.Decimal(10, 2)
-  stock       Int         @default(0)
-  sales       Int         @default(0)
-  weight      Decimal?    @db.Decimal(10, 2)
-  status      Int         @default(1)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  tenant      Tenant      @relation(fields: [tenantId], references: [id])
-  product     MallProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  cartItems   MallCartItem[]
-  orderItems  MallOrderItem[]
-
-  @@index([tenantId])
-  @@index([productId])
-  @@index([status])
-  @@map("mall_product_skus")
-}
-
-model MallUserAddress {
-  id           Int      @id @default(autoincrement())
-  tenantId     Int
-  userId       Int
-  receiverName String   @db.VarChar(50)
-  phone        String   @db.VarChar(20)
-  province     String   @db.VarChar(50)
-  city         String   @db.VarChar(50)
-  district     String   @db.VarChar(50)
-  detail       String   @db.VarChar(255)
-  postalCode   String?  @db.VarChar(20)
-  isDefault    Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  tenant       Tenant   @relation(fields: [tenantId], references: [id])
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
-  @@index([userId])
-  @@map("mall_user_addresses")
-}
-
-model MallCartItem {
-  id        Int      @id @default(autoincrement())
-  tenantId  Int
-  userId    Int
-  productId Int
-  skuId     Int
-  quantity  Int      @default(1)
-  selected  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  tenant    Tenant         @relation(fields: [tenantId], references: [id])
-  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product   MallProduct    @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku       MallProductSku @relation(fields: [skuId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, skuId])
-  @@index([tenantId])
-  @@index([userId])
-  @@map("mall_cart_items")
-}
-
-model MallOrder {
-  id                  Int             @id @default(autoincrement())
-  tenantId            Int
-  userId              Int
-  orderNo             String          @unique @db.VarChar(50)
-  status              MallOrderStatus @default(PENDING_PAYMENT)
-  totalAmount         Decimal         @db.Decimal(10, 2)
-  freightAmount       Decimal         @default(0) @db.Decimal(10, 2)
-  discountAmount      Decimal         @default(0) @db.Decimal(10, 2)
-  payAmount           Decimal         @db.Decimal(10, 2)
-  paymentMethod       String?         @db.VarChar(50)
-  paymentNo           String?         @db.VarChar(100)
-  couponId            Int?
-  couponCode          String?         @db.VarChar(50)
-  couponDiscountAmount Decimal        @default(0) @db.Decimal(10, 2)
-  pointsUsed          Int             @default(0)
-  pointDiscountAmount Decimal         @default(0) @db.Decimal(10, 2)
-  addressSnapshotJson String          @db.Text
-  remark              String?         @db.VarChar(255)
-  pointReward         Int             @default(0)
-  paidAt              DateTime?
-  closedAt            DateTime?
-  completedAt         DateTime?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
-
-  tenant              Tenant          @relation(fields: [tenantId], references: [id])
-  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items               MallOrderItem[]
-  shipment            MallShipment?
-  reviews             MallProductReview[]
-
-  @@index([tenantId])
-  @@index([userId])
-  @@index([status])
-  @@map("mall_orders")
-}
-
-model MallShipment {
-  id         Int      @id @default(autoincrement())
-  tenantId   Int
-  orderId    Int      @unique
-  company    String   @db.VarChar(100)
-  trackingNo String   @db.VarChar(100)
-  remark     String?  @db.VarChar(255)
-  shippedAt  DateTime
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-
-  tenant     Tenant   @relation(fields: [tenantId], references: [id])
-  order      MallOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
-  @@map("mall_shipments")
-}
-
-model MallOrderItem {
-  id          Int      @id @default(autoincrement())
-  tenantId    Int
-  orderId     Int
-  productId   Int
-  skuId       Int
-  productName String   @db.VarChar(100)
-  skuName     String   @db.VarChar(100)
-  cover       String?  @db.VarChar(500)
-  price       Decimal  @db.Decimal(10, 2)
-  quantity    Int
-  totalAmount Decimal  @db.Decimal(10, 2)
-  createdAt   DateTime @default(now())
-
-  order       MallOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product     MallProduct    @relation(fields: [productId], references: [id])
-  sku         MallProductSku @relation(fields: [skuId], references: [id])
-  review      MallProductReview?
-
-  @@index([tenantId])
-  @@index([orderId])
-  @@map("mall_order_items")
-}
-
-model MallProductReview {
-  id           Int        @id @default(autoincrement())
-  tenantId     Int
-  productId    Int
-  orderId      Int
-  orderItemId  Int        @unique
-  userId       Int
-  rating       Int        @default(5)
-  content      String     @db.Text
-  status       Int        @default(0) // 0待审核 1已通过 2已驳回
-  reply        String?    @db.Text
-  rejectReason String?    @db.VarChar(255)
-  repliedAt    DateTime?
-  repliedBy    Int?
-  auditedAt    DateTime?
-  auditedBy    Int?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-
-  tenant       Tenant     @relation(fields: [tenantId], references: [id])
-  product      MallProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
-  order        MallOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  orderItem    MallOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([tenantId])
-  @@index([productId, status])
-  @@index([userId])
-  @@index([orderId])
-  @@map("mall_product_reviews")
-}
 
 // ==================== 活动管理 ====================
 
@@ -694,10 +412,6 @@ model Course {
   trainingRecords TrainingRecord[]
   trainingPlans   TrainingPlan[]
   trainingPlanTemplates TrainingPlanTemplate[]
-  courseGroupRules CourseGroupRule[]
-  courseGroupSessions CourseGroupSession[]
-  courseGroupOrders CourseGroupOrder[]
-  courseEntitlements CourseEntitlement[]
 
   @@index([tenantId])
   @@index([coachId])
@@ -710,184 +424,6 @@ enum CourseType {
   PRIVATE   // 私教课
   GROUP     // 团课
   WORKSHOP  // 工作坊
-}
-
-enum CourseGroupRuleStatus {
-  ACTIVE
-  DISABLED
-}
-
-enum CourseGroupSessionStatus {
-  PENDING
-  SUCCESS
-  FAILED
-  CANCELLED
-}
-
-enum CourseGroupParticipantRole {
-  LEADER
-  MEMBER
-}
-
-enum CourseGroupParticipantStatus {
-  PAID
-  REFUNDED
-  CANCELLED
-}
-
-enum CourseGroupOrderStatus {
-  PAID
-  REFUNDED
-  FULFILLED
-}
-
-enum CourseEntitlementStatus {
-  ACTIVE
-  USED
-  EXPIRED
-  REVOKED
-}
-
-model CourseGroupRule {
-  id                   Int      @id @default(autoincrement())
-  tenantId             Int
-  courseId             Int
-  groupPriceCents      Int
-  requiredParticipants Int
-  validMinutes         Int
-  maxGroups            Int?
-  soldGroups           Int      @default(0)
-  status               CourseGroupRuleStatus @default(ACTIVE)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
-
-  tenant               Tenant   @relation(fields: [tenantId], references: [id])
-  course               Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  sessions             CourseGroupSession[]
-
-  @@index([tenantId])
-  @@index([courseId])
-  @@index([status])
-  @@unique([tenantId, courseId])
-  @@map("course_group_rules")
-}
-
-model CourseGroupSession {
-  id                           Int      @id @default(autoincrement())
-  tenantId                     Int
-  ruleId                       Int
-  courseId                     Int
-  leaderUserId                 Int
-  status                       CourseGroupSessionStatus @default(PENDING)
-  requiredParticipantsSnapshot Int
-  groupPriceCentsSnapshot      Int
-  courseNameSnapshot           String   @db.VarChar(100)
-  courseCoverSnapshot          String?  @db.VarChar(500)
-  expiresAt                    DateTime
-  succeededAt                  DateTime?
-  failedAt                     DateTime?
-  cancelledAt                  DateTime?
-  createdAt                    DateTime @default(now())
-  updatedAt                    DateTime @updatedAt
-
-  tenant                       Tenant   @relation(fields: [tenantId], references: [id])
-  rule                         CourseGroupRule @relation(fields: [ruleId], references: [id])
-  course                       Course   @relation(fields: [courseId], references: [id])
-  leader                       User     @relation("CourseGroupLeader", fields: [leaderUserId], references: [id])
-  participants                 CourseGroupParticipant[]
-  orders                       CourseGroupOrder[]
-
-  @@index([tenantId])
-  @@index([ruleId])
-  @@index([courseId])
-  @@index([leaderUserId])
-  @@index([status])
-  @@index([expiresAt])
-  @@map("course_group_sessions")
-}
-
-model CourseGroupParticipant {
-  id              Int      @id @default(autoincrement())
-  tenantId        Int
-  sessionId       Int
-  userId          Int
-  role            CourseGroupParticipantRole @default(MEMBER)
-  status          CourseGroupParticipantStatus @default(PAID)
-  paidAmountCents Int
-  paidAt          DateTime?
-  refundedAt      DateTime?
-  refundReason    String?  @db.VarChar(255)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
-  session         CourseGroupSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id])
-  order           CourseGroupOrder?
-
-  @@unique([sessionId, userId])
-  @@index([tenantId])
-  @@index([userId])
-  @@index([status])
-  @@map("course_group_participants")
-}
-
-model CourseGroupOrder {
-  id              Int      @id @default(autoincrement())
-  tenantId        Int
-  sessionId       Int
-  participantId   Int      @unique
-  userId          Int
-  courseId        Int
-  orderNo         String   @unique @db.VarChar(50)
-  amountCents     Int
-  paymentMode     String   @default("MOCK") @db.VarChar(30)
-  status          CourseGroupOrderStatus @default(PAID)
-  fulfilledAt     DateTime?
-  refundedAt      DateTime?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
-  session         CourseGroupSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
-  participant     CourseGroupParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id])
-  course          Course   @relation(fields: [courseId], references: [id])
-  entitlement     CourseEntitlement?
-
-  @@index([tenantId])
-  @@index([sessionId])
-  @@index([userId])
-  @@index([courseId])
-  @@index([status])
-  @@map("course_group_orders")
-}
-
-model CourseEntitlement {
-  id              Int      @id @default(autoincrement())
-  tenantId        Int
-  userId          Int
-  courseId        Int
-  sourceType      String   @default("COURSE_GROUP") @db.VarChar(50)
-  sourceOrderId   Int?     @unique
-  sourceRedeemOrderId Int? @unique
-  remainingUses   Int      @default(1)
-  status          CourseEntitlementStatus @default(ACTIVE)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  tenant          Tenant   @relation(fields: [tenantId], references: [id])
-  user            User     @relation(fields: [userId], references: [id])
-  course          Course   @relation(fields: [courseId], references: [id])
-  sourceOrder     CourseGroupOrder? @relation(fields: [sourceOrderId], references: [id], onDelete: Cascade)
-  sourceRedeemOrder PointRedeemOrder? @relation(fields: [sourceRedeemOrderId], references: [id], onDelete: Cascade)
-  bookings        Booking[]
-
-  @@index([tenantId])
-  @@index([userId])
-  @@index([courseId])
-  @@index([status])
-  @@map("course_entitlements")
 }
 
 /// 课程排期表
@@ -1411,7 +947,6 @@ model Booking {
   userId          Int
   scheduleId      Int
   memberCardId    Int?
-  courseEntitlementId Int?
   bookingNo       String    @unique @db.VarChar(50)
   verifyCode      String?   @db.VarChar(20) // 核销码
   waitlistOrder   Int?
@@ -1428,14 +963,12 @@ model Booking {
   user            User      @relation(fields: [userId], references: [id])
   schedule        CourseSchedule @relation(fields: [scheduleId], references: [id])
   memberCard      MemberCard? @relation(fields: [memberCardId], references: [id])
-  courseEntitlement CourseEntitlement? @relation(fields: [courseEntitlementId], references: [id])
   notificationTasks ScheduleNotificationTask[]
   trainingRecord  TrainingRecord?
 
   @@index([tenantId])
   @@index([userId])
   @@index([scheduleId])
-  @@index([courseEntitlementId])
   @@index([scheduleId, status, waitlistOrder])
   @@index([bookingNo])
   @@index([verifyCode])
@@ -1684,106 +1217,10 @@ model Coupon {
 }
 
 /// 用户积分记录
-model PointRecord {
-  id              Int       @id @default(autoincrement())
-  tenantId        Int
-  userId          Int
-  points          Int       // 积分变动（正/负）
-  balance         Int       // 变动后的积分余额
-  type            String    @db.VarChar(50) // booking_complete/invite_new/coupon_redeem/admin_adjust
-  description     String?   @db.VarChar(255)
-  relatedId       Int?      // 关联对象ID
-  createdAt       DateTime  @default(now())
-
-  @@index([tenantId])
-  @@index([userId])
-  @@map("point_records")
-}
 
 // ==================== 反馈管理 ====================
 
 /// 用户反馈表
-model PointRedeemItem {
-  id              Int       @id @default(autoincrement())
-  tenantId        Int
-  type            String    @db.VarChar(30)
-  name            String    @db.VarChar(100)
-  description     String?   @db.VarChar(500)
-  coverImage      String?   @db.VarChar(500)
-  pointsCost      Int
-  targetId        Int
-  skuId           Int?
-  quantity        Int       @default(1)
-  stockLimit      Int?
-  redeemedCount   Int       @default(0)
-  perUserLimit    Int       @default(0)
-  status          Int       @default(1)
-  sortOrder       Int       @default(0)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  tenant          Tenant    @relation(fields: [tenantId], references: [id])
-  orders          PointRedeemOrder[]
-
-  @@index([tenantId])
-  @@index([type])
-  @@index([status])
-  @@index([sortOrder])
-  @@map("point_redeem_items")
-}
-
-model PointRedeemOrder {
-  id                  Int       @id @default(autoincrement())
-  tenantId            Int
-  userId              Int
-  itemId              Int
-  type                String    @db.VarChar(30)
-  pointsCost          Int
-  quantity            Int       @default(1)
-  status              String    @default("FULFILLED") @db.VarChar(30)
-  targetSnapshotJson  String?   @db.Text
-  fulfillmentType     String?   @db.VarChar(50)
-  fulfillmentId       Int?
-  pointRecordId       Int?
-  addressSnapshotJson String?   @db.Text
-  remark              String?   @db.VarChar(255)
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-
-  tenant              Tenant    @relation(fields: [tenantId], references: [id])
-  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  item                PointRedeemItem @relation(fields: [itemId], references: [id])
-  courseEntitlement   CourseEntitlement?
-
-  @@index([tenantId])
-  @@index([userId])
-  @@index([itemId])
-  @@index([type])
-  @@index([status])
-  @@map("point_redeem_orders")
-}
-
-model PointRewardRule {
-  id              Int       @id @default(autoincrement())
-  tenantId        Int
-  eventType       String    @db.VarChar(50)
-  points          Int       @default(0)
-  maxPerDay       Int       @default(0)
-  maxPerMonth     Int       @default(0)
-  maxPerUser      Int       @default(0)
-  totalLimit      Int       @default(0)
-  issuedCount     Int       @default(0)
-  description     String?   @db.VarChar(255)
-  isEnabled       Boolean   @default(true)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  @@unique([tenantId, eventType])
-  @@index([tenantId])
-  @@index([eventType])
-  @@index([isEnabled])
-  @@map("point_reward_rules")
-}
 
 model Feedback {
   id              Int       @id @default(autoincrement())

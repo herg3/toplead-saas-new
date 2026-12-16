@@ -18,11 +18,6 @@ describe('BookingService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
     },
-    courseEntitlement: {
-      findFirst: jest.fn(),
-      updateMany: jest.fn(),
-      update: jest.fn(),
-    },
   };
 
   const prisma = {
@@ -38,11 +33,6 @@ describe('BookingService', () => {
     },
     memberCard: {
       findFirst: jest.fn(),
-      update: jest.fn(),
-    },
-    courseEntitlement: {
-      findFirst: jest.fn(),
-      updateMany: jest.fn(),
       update: jest.fn(),
     },
     $transaction: jest.fn(),
@@ -96,12 +86,6 @@ describe('BookingService', () => {
     tx.courseSchedule.update.mockResolvedValue(undefined);
     tx.memberCard.findFirst.mockResolvedValue(null);
     tx.memberCard.update.mockResolvedValue(undefined);
-    tx.courseEntitlement.findFirst.mockResolvedValue(null);
-    tx.courseEntitlement.updateMany.mockResolvedValue({ count: 1 });
-    tx.courseEntitlement.update.mockResolvedValue(undefined);
-    prisma.courseEntitlement.findFirst.mockResolvedValue(null);
-    prisma.courseEntitlement.updateMany.mockResolvedValue({ count: 1 });
-    prisma.courseEntitlement.update.mockResolvedValue(undefined);
     scheduleNotificationService.createForWaitlistPromoted.mockResolvedValue(undefined);
     trainingRecordService.upsertFromBooking.mockResolvedValue(undefined);
     couponService.safeAwardPointsByEvent.mockResolvedValue({ status: 'awarded' });
@@ -368,71 +352,6 @@ describe('BookingService', () => {
     expect(result).toEqual(expect.objectContaining({ status: 'WAITLIST' }));
   });
 
-  it('creates booking with course entitlement and consumes one use', async () => {
-    settingsService.getBookingRules.mockResolvedValue({
-      advanceBookingHours: 0,
-      latestBookingHours: 0,
-      dailyBookingLimit: 0,
-      weeklyBookingLimit: 0,
-    });
-    prisma.courseEntitlement.findFirst.mockResolvedValueOnce({
-      id: 301,
-      tenantId: 1,
-      userId: 7,
-      courseId: 1,
-      remainingUses: 1,
-      status: 'ACTIVE',
-    });
-    tx.courseEntitlement.findFirst.mockResolvedValueOnce({
-      id: 301,
-      tenantId: 1,
-      userId: 7,
-      courseId: 1,
-      remainingUses: 1,
-      status: 'ACTIVE',
-    });
-    prisma.booking.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ id: 99, tenantId: 1, status: 'CONFIRMED' });
-
-    await service.create(1, 7, { scheduleId: 10, courseEntitlementId: 301 });
-
-    expect(tx.booking.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          courseEntitlementId: 301,
-          memberCardId: undefined,
-          status: 'CONFIRMED',
-        }),
-      }),
-    );
-    expect(tx.courseEntitlement.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 301,
-        status: 'ACTIVE',
-        remainingUses: 1,
-      },
-      data: {
-        remainingUses: { decrement: 1 },
-        status: 'USED',
-      },
-    });
-    expect(tx.memberCard.update).not.toHaveBeenCalled();
-  });
-
-  it('rejects booking when card and course entitlement are both submitted', async () => {
-    settingsService.getBookingRules.mockResolvedValue({
-      advanceBookingHours: 0,
-      latestBookingHours: 0,
-      dailyBookingLimit: 0,
-      weeklyBookingLimit: 0,
-    });
-
-    await expect(
-      service.create(1, 7, { scheduleId: 10, memberCardId: 11, courseEntitlementId: 301 }),
-    ).rejects.toThrow(new BadRequestException('会员卡和课程权益不能同时使用'));
-  });
-
   it('promotes first waitlist booking after confirmed booking is cancelled', async () => {
     settingsService.getBookingRules.mockResolvedValue({
       allowCancel: true,
@@ -508,42 +427,6 @@ describe('BookingService', () => {
         userId: 8,
       },
     );
-  });
-
-  it('restores course entitlement when confirmed booking is cancelled', async () => {
-    settingsService.getBookingRules.mockResolvedValue({
-      allowCancel: true,
-      cancelDeadlineHours: 0,
-      dailyCancelLimit: 0,
-    });
-    prisma.booking.findFirst.mockResolvedValue({
-      id: 20,
-      tenantId: 1,
-      userId: 7,
-      status: 'CONFIRMED',
-      scheduleId: 10,
-      courseEntitlementId: 301,
-      schedule: {
-        startTime: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      },
-      memberCard: null,
-      memberCardId: null,
-      courseEntitlement: {
-        id: 301,
-        remainingUses: 0,
-        status: 'USED',
-      },
-    });
-
-    await service.cancel(1, 20, 7, { reason: 'test' }, false);
-
-    expect(tx.courseEntitlement.update).toHaveBeenCalledWith({
-      where: { id: 301 },
-      data: {
-        remainingUses: { increment: 1 },
-        status: 'ACTIVE',
-      },
-    });
   });
 
   it('applies no-show penalty to times card', async () => {

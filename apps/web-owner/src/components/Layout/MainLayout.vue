@@ -197,7 +197,7 @@ const menuGroupConfigs: MenuGroupConfig[] = [
     key: 'group-marketing',
     title: '营销运营',
     icon: 'Ticket',
-    paths: ['coupon', 'activity', 'points', 'point-redeem', 'mall'],
+    paths: ['coupon', 'activity'],
   },
   {
     key: 'group-finance',

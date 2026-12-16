@@ -70,12 +70,6 @@ export class CreateBookingDto {
   @Type(() => Number)
   memberCardId?: number;
 
-  @ApiPropertyOptional({ description: '课程权益ID' })
-  @IsOptional()
-  @IsInt()
-  @Type(() => Number)
-  courseEntitlementId?: number;
-
   @ApiPropertyOptional({ description: '备注' })
   @IsOptional()
   @IsString()

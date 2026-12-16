@@ -354,9 +354,6 @@ describe('ActivityService', () => {
       data: { status: 'COMPLETED' },
       include: { user: { select: { id: true, nickname: true, phone: true, avatar: true } } },
     });
-    expect(couponService.safeAwardPointsByEvent).toHaveBeenCalledWith(1, 7, 'ACTIVITY_COMPLETED', {
-      relatedId: 20,
-    });
     expect(result.status).toBe('COMPLETED');
   });
 
