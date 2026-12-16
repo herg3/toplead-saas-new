@@ -1,0 +1,30 @@
+{
+  "name": "fitness-saas-mini",
+  "version": "1.0.0",
+  "description": "健身 SaaS 小程序",
+  "scripts": {
+    "dev:mp-weixin": "node scripts/clean-mp-output.cjs dev && uni -p mp-weixin",
+    "build:mp-weixin": "node scripts/clean-mp-output.cjs && uni build -p mp-weixin && node scripts/ensure-mp-compat.cjs && node scripts/strip-prod-quick-login.cjs && node scripts/validate-mp-pages.cjs --forbid-dev-quick-login",
+    "build:mp-weixin:dev-login": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"node scripts/clean-mp-output.cjs; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; $env:VITE_DEV_QUICK_LOGIN='true'; uni build -p mp-weixin; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node scripts/ensure-mp-compat.cjs; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; node scripts/validate-mp-pages.cjs --require-dev-quick-login\"",
+    "validate:mp-pages": "node scripts/validate-mp-pages.cjs"
+  },
+  "dependencies": {
+    "vue": "^3.2.45",
+    "pinia": "^2.0.35",
+    "@dcloudio/uni-app": "^3.0.0-alpha-3081220230817001",
+    "@dcloudio/uni-components": "^3.0.0-alpha-3081220230817001",
+    "@dcloudio/uni-mp-weixin": "^3.0.0-alpha-3081220230817001"
+  },
+  "devDependencies": {
+    "@dcloudio/types": "^3.3.2",
+    "@dcloudio/uni-cli-shared": "^3.0.0-alpha-3081220230817001",
+    "@dcloudio/vite-plugin-uni": "^3.0.0-alpha-3081220230817001",
+    "@types/node": "^20.0.0",
+    "sass": "^1.69.0",
+    "typescript": "^5.0.0",
+    "vite": "5.2.8"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

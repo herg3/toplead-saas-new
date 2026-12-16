@@ -1,0 +1,14 @@
+{
+  "name": "toplede-workspace",
+  "private": true,
+  "scripts": {
+    "audit:local-artifacts": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/audit-local-artifacts.ps1",
+    "prelaunch:local": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prelaunch-local-check.ps1",
+    "prelaunch:local:fast": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prelaunch-local-check.ps1 -SkipBackendTests",
+    "test:all": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1",
+    "test:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target backend",
+    "test:web-owner": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target web-owner",
+    "test:web-platform": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target web-platform",
+    "test:mini-program": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-all.ps1 -Target mini-program"
+  }
+}

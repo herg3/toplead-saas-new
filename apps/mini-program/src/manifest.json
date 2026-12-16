@@ -1,0 +1,37 @@
+{
+  "name": "健身SaaS小程序",
+  "appid": "__UNI__YOUR_APPID__",
+  "description": "健身场馆管理系统 - 会员端",
+  "versionName": "1.0.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "__YOUR_WECHAT_APPID__",
+    "setting": {
+      "urlCheck": false,
+      "es6": true,
+      "enhance": true,
+      "postcss": true,
+      "minified": true,
+      "newFeature": true
+    },
+    "usingComponents": true,
+    "permission": {
+      "scope.userLocation": {
+        "desc": "您的位置信息将用于查找附近的健身场馆"
+      }
+    },
+    "requiredPrivateInfos": [
+      "getLocation",
+      "chooseAddress"
+    ]
+  },
+  "h5": {
+    "title": "健身SaaS",
+    "router": {
+      "mode": "hash",
+      "base": "./"
+    }
+  }
+}
+

@@ -1,0 +1,411 @@
+{
+  "pages": [
+    {
+      "path": "pages/tenant-select/index",
+      "style": {
+        "navigationBarTitleText": "选择门店"
+      }
+    },
+    {
+      "path": "pages/common/login/login",
+      "style": {
+        "navigationBarTitleText": "登录",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/common/no-access/index",
+      "style": {
+        "navigationBarTitleText": "暂无权限"
+      }
+    },
+    {
+      "path": "pages/common/agreement/index",
+      "style": {
+        "navigationBarTitleText": "协议详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/home/index",
+      "style": {
+        "navigationBarTitleText": "首页",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/user/activity/index",
+      "style": {
+        "navigationBarTitleText": "热门活动",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/user/activity-detail/index",
+      "style": {
+        "navigationBarTitleText": "活动详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/course-list/index",
+      "style": {
+        "navigationBarTitleText": "课程",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/user/course-detail/index",
+      "style": {
+        "navigationBarTitleText": "课程详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/coach-detail/index",
+      "style": {
+        "navigationBarTitleText": "教练详情"
+      }
+    },
+    {
+      "path": "pages/user/booking/index",
+      "style": {
+        "navigationBarTitleText": "预约确认",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/booking-detail/index",
+      "style": {
+        "navigationBarTitleText": "预约详情"
+      }
+    },
+    {
+      "path": "pages/user/my-bookings/index",
+      "style": {
+        "navigationBarTitleText": "我的预约",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/user/my-coach/index",
+      "style": {
+        "navigationBarTitleText": "我的教练"
+      }
+    },
+    {
+      "path": "pages/user/my-cards/index",
+      "style": {
+        "navigationBarTitleText": "会员卡",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/card-detail/index",
+      "style": {
+        "navigationBarTitleText": "会员卡详情"
+      }
+    },
+    {
+      "path": "pages/user/buy-card/index",
+      "style": {
+        "navigationBarTitleText": "购买会员卡"
+      }
+    },
+    {
+      "path": "pages/user/purchase-history/index",
+      "style": {
+        "navigationBarTitleText": "购买记录"
+      }
+    },
+    {
+      "path": "pages/user/my-coupons/index",
+      "style": {
+        "navigationBarTitleText": "我的优惠券"
+      }
+    },
+    {
+      "path": "pages/user/point-records/index",
+      "style": {
+        "navigationBarTitleText": "积分记录"
+      }
+    },
+    {
+      "path": "pages/user/point-redeem/index",
+      "style": {
+        "navigationBarTitleText": "积分兑换",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/training-record/index",
+      "style": {
+        "navigationBarTitleText": "我的档案"
+      }
+    },
+    {
+      "path": "pages/user/training-record-detail/index",
+      "style": {
+        "navigationBarTitleText": "档案详情"
+      }
+    },
+    {
+      "path": "pages/user/training-plan/index",
+      "style": {
+        "navigationBarTitleText": "训练计划"
+      }
+    },
+    {
+      "path": "pages/user/training-plan-detail/index",
+      "style": {
+        "navigationBarTitleText": "计划详情"
+      }
+    },
+    {
+      "path": "pages/user/service-detail/index",
+      "style": {
+        "navigationBarTitleText": "服务详情"
+      }
+    },
+    {
+      "path": "pages/user/profile/index",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/user/profile-edit/index",
+      "style": {
+        "navigationBarTitleText": "编辑资料"
+      }
+    },
+    {
+      "path": "pages/user/settings/index",
+      "style": {
+        "navigationBarTitleText": "设置"
+      }
+    },
+    {
+      "path": "pages/user/about/index",
+      "style": {
+        "navigationBarTitleText": "关于我们"
+      }
+    },
+    {
+      "path": "pages/user/feedback/index",
+      "style": {
+        "navigationBarTitleText": "意见反馈"
+      }
+    },
+    {
+      "path": "pages/mall/index",
+      "style": {
+        "navigationBarTitleText": "商城"
+      }
+    },
+    {
+      "path": "pages/mall/detail/index",
+      "style": {
+        "navigationBarTitleText": "商品详情"
+      }
+    },
+    {
+      "path": "pages/mall/cart/index",
+      "style": {
+        "navigationBarTitleText": "购物车"
+      }
+    },
+    {
+      "path": "pages/mall/checkout/index",
+      "style": {
+        "navigationBarTitleText": "结算"
+      }
+    },
+    {
+      "path": "pages/mall/orders/index",
+      "style": {
+        "navigationBarTitleText": "商城订单"
+      }
+    },
+    {
+      "path": "pages/mall/order-detail/index",
+      "style": {
+        "navigationBarTitleText": "订单详情"
+      }
+    },
+    {
+      "path": "pages/tenant-apply/index",
+      "style": {
+        "navigationBarTitleText": "商家入驻"
+      }
+    },
+    {
+      "path": "pages/coach/workbench/index",
+      "style": {
+        "navigationBarTitleText": "教练工作台"
+      }
+    },
+    {
+      "path": "pages/coach/card-sales/index",
+      "style": {
+        "navigationBarTitleText": "教练售卡",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/coach/schedule/index",
+      "style": {
+        "navigationBarTitleText": "我的课表"
+      }
+    },
+    {
+      "path": "pages/coach/course-detail/index",
+      "style": {
+        "navigationBarTitleText": "课程详情"
+      }
+    },
+    {
+      "path": "pages/coach/students/index",
+      "style": {
+        "navigationBarTitleText": "学员列表"
+      }
+    },
+    {
+      "path": "pages/coach/student-detail/index",
+      "style": {
+        "navigationBarTitleText": "学员详情"
+      }
+    },
+    {
+      "path": "pages/coach/customer-reminders/index",
+      "style": {
+        "navigationBarTitleText": "顾客提醒",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/coach/historical-customers/index",
+      "style": {
+        "navigationBarTitleText": "历史顾客",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/coach/training-record-detail/index",
+      "style": {
+        "navigationBarTitleText": "训练档案"
+      }
+    },
+    {
+      "path": "pages/coach/training-plan-edit/index",
+      "style": {
+        "navigationBarTitleText": "训练计划"
+      }
+    },
+    {
+      "path": "pages/coach/scanner/index",
+      "style": {
+        "navigationBarTitleText": "扫码核销"
+      }
+    },
+    {
+      "path": "pages/coach/verify-history/index",
+      "style": {
+        "navigationBarTitleText": "核销历史"
+      }
+    },
+    {
+      "path": "pages/coach/earnings/index",
+      "style": {
+        "navigationBarTitleText": "收益统计"
+      }
+    },
+    {
+      "path": "pages/coach/withdraw/index",
+      "style": {
+        "navigationBarTitleText": "提现申请"
+      }
+    },
+    {
+      "path": "pages/coach/profile/index",
+      "style": {
+        "navigationBarTitleText": "教练主页"
+      }
+    },
+    {
+      "path": "pages/coach/profile-edit/index",
+      "style": {
+        "navigationBarTitleText": "编辑资料"
+      }
+    },
+    {
+      "path": "pages/coach/schedule-settings/index",
+      "style": {
+        "navigationBarTitleText": "排班设置"
+      }
+    },
+    {
+      "path": "pages/coach/schedule-requests/index",
+      "style": {
+        "navigationBarTitleText": "调课申请"
+      }
+    },
+    {
+      "path": "pages/coach/settings/index",
+      "style": {
+        "navigationBarTitleText": "教练设置"
+      }
+    }
+  ],
+  "globalStyle": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "TOPLEAD",
+    "navigationBarBackgroundColor": "#F2E6D4",
+    "backgroundColor": "#F2E6D4"
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#8b846f",
+    "selectedColor": "#d7c690",
+    "backgroundColor": "#F2E6D4",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/user/home/index",
+        "text": "首页",
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/user/course-list/index",
+        "text": "课程",
+        "iconPath": "static/tabbar/course.png",
+        "selectedIconPath": "static/tabbar/course-active.png"
+      },
+      {
+        "pagePath": "pages/user/my-bookings/index",
+        "text": "预约",
+        "iconPath": "static/tabbar/booking.png",
+        "selectedIconPath": "static/tabbar/booking-active.png"
+      },
+      {
+        "pagePath": "pages/user/profile/index",
+        "text": "我的",
+        "iconPath": "static/tabbar/profile.png",
+        "selectedIconPath": "static/tabbar/profile-active.png"
+      }
+    ]
+  },
+  "easycom": {
+    "autoscan": true,
+    "custom": {
+      "^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+    }
+  }
+}

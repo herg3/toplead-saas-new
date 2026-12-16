@@ -1,0 +1,114 @@
+@use './variables.scss' as *;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  font-family: 'PingFang SC', 'Helvetica Neue', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  color: $color-text-primary;
+  background-color: $color-bg-page;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: $color-primary;
+  text-decoration: none;
+}
+
+// Element Plus 主题覆盖
+:root {
+  --el-color-primary: #{$color-primary};
+  --el-color-primary-light-3: #{lighten($color-primary, 10%)};
+  --el-color-primary-light-5: #{lighten($color-primary, 20%)};
+  --el-color-primary-light-7: #{lighten($color-primary, 30%)};
+  --el-color-primary-light-8: #{lighten($color-primary, 35%)};
+  --el-color-primary-light-9: #{lighten($color-primary, 40%)};
+  --el-color-primary-dark-2: #{darken($color-primary, 10%)};
+  
+  --el-border-radius-base: #{$radius-md};
+  --el-border-color: #{$color-border};
+  --el-fill-color-blank: #{$color-bg-card};
+}
+
+// 滚动条美化
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+  
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.2);
+  }
+}
+
+::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+// 通用工具类
+.flex {
+  display: flex;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// 页面容器
+.page-container {
+  padding: $spacing-lg;
+}
+
+.page-header {
+  margin-bottom: $spacing-lg;
+  
+  .page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: $color-text-primary;
+  }
+  
+  .page-desc {
+    margin-top: $spacing-xs;
+    font-size: 14px;
+    color: $color-text-secondary;
+  }
+}
+
+// 卡片样式
+.card {
+  background-color: $color-bg-card;
+  border-radius: $radius-lg;
+  padding: $spacing-lg;
+  box-shadow: $shadow-sm;
+}
+
+// 表格操作按钮
+.table-actions {
+  .el-button + .el-button {
+    margin-left: 8px;
+  }
+}

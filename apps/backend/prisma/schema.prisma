@@ -1,0 +1,2025 @@
+// 文件路径: prisma/schema.prisma
+// 功能: 数据库模型定义
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== 用户与权限 ====================
+
+/// 用户表
+model User {
+  id              Int       @id @default(autoincrement())
+  phone           String    @unique @db.VarChar(20)
+  password        String?   @db.VarChar(255)
+  nickname        String?   @db.VarChar(50)
+  avatar          String?   @db.VarChar(500)
+  gender          Int       @default(0) // 0未知 1男 2女
+  birthday        DateTime? @db.Date
+  openid          String?   @unique @db.VarChar(100)
+  unionid         String?   @db.VarChar(100)
+  role            UserRole  @default(USER)
+  status          Int       @default(1) // 0禁用 1正常
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // 关联
+  tenants         TenantUser[]
+  bookings        Booking[]
+  scheduleNotificationTasks ScheduleNotificationTask[]
+  scheduleSeriesRules ScheduleSeriesRule[]
+  scheduleExceptionRules ScheduleExceptionRule[]
+  auditedCoachScheduleChangeRequests CoachScheduleChangeRequest[] @relation("CoachScheduleChangeAuditor")
+  memberCards     MemberCard[]
+  customerProfiles CustomerProfile[] @relation("CustomerProfileUser")
+  customerCoachAssignments CustomerCoachAssignment[] @relation("CustomerAssignmentUser")
+  customerTagAssignments CustomerTagAssignment[] @relation("CustomerTagAssignmentUser")
+  feedbacks       Feedback[]
+  coachProfile    Coach?
+  mallAddresses   MallUserAddress[]
+  mallCartItems   MallCartItem[]
+  mallOrders      MallOrder[]
+  mallReviews     MallProductReview[]
+  activityRegistrations ActivityRegistration[]
+  trainingRecords TrainingRecord[]
+  trainingRecordImages TrainingRecordImage[]
+  ledCourseGroupSessions CourseGroupSession[] @relation("CourseGroupLeader")
+  courseGroupParticipants CourseGroupParticipant[]
+  courseGroupOrders CourseGroupOrder[]
+  courseEntitlements CourseEntitlement[]
+  pointRedeemOrders PointRedeemOrder[]
+
+  @@index([phone])
+  @@index([openid])
+  @@map("users")
+}
+
+/// 用户角色枚举
+enum UserRole {
+  PLATFORM  // 平台管理员
+  OWNER     // 老板
+  COACH     // 教练
+  USER      // 普通会员
+}
+
+/// 租户（健身房/商户）
+model Tenant {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(100)
+  logo            String?   @db.VarChar(500)
+  phone           String?   @db.VarChar(20)
+  address         String?   @db.VarChar(255)
+  description     String?   @db.Text
+  businessHours   String?   @db.VarChar(100)
+  inviteCode      String?   @unique @db.VarChar(20)  // 邀请码（唯一）
+  invitedBy       String?   @db.VarChar(100)          // 邀请人（租户名）
+  status          Int       @default(1) // 0禁用 1正常 2试用
+  mallEnabled     Boolean   @default(false)
+  scheduleExportEnabled Boolean @default(false)
+  trainingPlanEnabled Boolean @default(false)
+  activityEnabled Boolean @default(false)
+  courseGroupEnabled Boolean @default(true)
+  expiredAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // 关联
+  users           TenantUser[]
+  theme           TenantTheme?
+  courses         Course[]
+  scheduleResources ScheduleResource[]
+  scheduleSeries  ScheduleSeries[]
+  scheduleSeriesRules ScheduleSeriesRule[]
+  scheduleExceptionRules ScheduleExceptionRule[]
+  courseSchedules CourseSchedule[]
+  scheduleChangeLogs ScheduleChangeLog[]
+  scheduleNotificationTasks ScheduleNotificationTask[]
+  coachScheduleChangeRequests CoachScheduleChangeRequest[]
+  memberCards     MemberCard[]
+  customerProfiles CustomerProfile[]
+  customerCoachAssignments CustomerCoachAssignment[]
+  customerProfileAudits CustomerProfileAudit[]
+  customerTags CustomerTag[]
+  customerTagAssignments CustomerTagAssignment[]
+  customerSubscriptionMessageLogs CustomerSubscriptionMessageLog[]
+  coachSalesTargets CoachSalesTarget[]
+  coachCardSaleShares CoachCardSaleShare[]
+  coachReferralRewards CoachReferralReward[]
+  bookings        Booking[]
+  coaches         Coach[]
+  serviceSections ServiceSection[]
+  subscriptions   TenantSubscription[]
+  mallConfig      MallConfig?
+  mallCategories  MallCategory[]
+  mallProducts    MallProduct[]
+  mallProductSkus MallProductSku[]
+  mallAddresses   MallUserAddress[]
+  mallCartItems   MallCartItem[]
+  mallOrders      MallOrder[]
+  mallShipments   MallShipment[]
+  mallReviews     MallProductReview[]
+  activities      Activity[]
+  activityRegistrations ActivityRegistration[]
+  trainingRecords TrainingRecord[]
+  trainingRecordImages TrainingRecordImage[]
+  trainingPlans TrainingPlan[]
+  trainingPlanTemplates TrainingPlanTemplate[]
+  courseGroupRules CourseGroupRule[]
+  courseGroupSessions CourseGroupSession[]
+  courseGroupParticipants CourseGroupParticipant[]
+  courseGroupOrders CourseGroupOrder[]
+  courseEntitlements CourseEntitlement[]
+  pointRedeemItems PointRedeemItem[]
+  pointRedeemOrders PointRedeemOrder[]
+
+  @@index([status])
+  @@map("tenants")
+}
+
+/// 租户用户关联表
+model TenantUser {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  userId    Int
+  role      UserRole @default(USER)
+  createdAt DateTime @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@index([userId])
+  @@map("tenant_users")
+}
+
+/// 租户主题配置
+model TenantTheme {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int      @unique
+  primaryColor    String   @default("#d7c690") @db.VarChar(20)
+  secondaryColor  String   @default("#9f905e") @db.VarChar(20)
+  backgroundColor String   @default("#131313") @db.VarChar(20)
+  isDark          Boolean  @default(true)
+  coachLabel      String   @default("教练") @db.VarChar(20)
+  logoUrl         String?  @db.VarChar(500)
+  bannerUrl       String?  @db.VarChar(500)
+  listImage       String?  @db.VarChar(500)  // 店铺选择页展示图
+  storeName       String?  @db.VarChar(100)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("tenant_themes")
+}
+
+/// 主营业务板块
+model MallConfig {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int      @unique
+  enabled         Boolean  @default(false)
+  supportExpress  Boolean  @default(true)
+  orderNotice     String?  @db.Text
+  afterSalePolicy String?  @db.Text
+  autoConfirmDays Int      @default(7)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("mall_configs")
+}
+
+enum MallProductType {
+  PHYSICAL
+  VIRTUAL
+}
+
+enum MallOrderStatus {
+  PENDING_PAYMENT
+  PAID
+  CLOSED
+  SHIPPED
+  COMPLETED
+}
+
+model MallCategory {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  name      String   @db.VarChar(50)
+  sortOrder Int      @default(0)
+  status    Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant        @relation(fields: [tenantId], references: [id])
+  products  MallProduct[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@map("mall_categories")
+}
+
+model MallProduct {
+  id        Int             @id @default(autoincrement())
+  tenantId  Int
+  categoryId Int?
+  name      String          @db.VarChar(100)
+  subtitle  String?         @db.VarChar(255)
+  cover     String?         @db.VarChar(500)
+  imagesJson String?        @db.Text
+  detail    String?         @db.Text
+  type      MallProductType @default(PHYSICAL)
+  status    Int             @default(0)
+  sortOrder Int             @default(0)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  tenant    Tenant          @relation(fields: [tenantId], references: [id])
+  category  MallCategory?   @relation(fields: [categoryId], references: [id])
+  skus      MallProductSku[]
+  cartItems MallCartItem[]
+  orderItems MallOrderItem[]
+  reviews   MallProductReview[]
+
+  @@index([tenantId])
+  @@index([categoryId])
+  @@index([status])
+  @@map("mall_products")
+}
+
+model MallProductSku {
+  id          Int         @id @default(autoincrement())
+  tenantId    Int
+  productId   Int
+  skuCode     String?     @db.VarChar(50)
+  name        String      @default("default") @db.VarChar(100)
+  specJson    String?     @db.Text
+  price       Decimal     @db.Decimal(10, 2)
+  marketPrice Decimal?    @db.Decimal(10, 2)
+  stock       Int         @default(0)
+  sales       Int         @default(0)
+  weight      Decimal?    @db.Decimal(10, 2)
+  status      Int         @default(1)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id])
+  product     MallProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems   MallCartItem[]
+  orderItems  MallOrderItem[]
+
+  @@index([tenantId])
+  @@index([productId])
+  @@index([status])
+  @@map("mall_product_skus")
+}
+
+model MallUserAddress {
+  id           Int      @id @default(autoincrement())
+  tenantId     Int
+  userId       Int
+  receiverName String   @db.VarChar(50)
+  phone        String   @db.VarChar(20)
+  province     String   @db.VarChar(50)
+  city         String   @db.VarChar(50)
+  district     String   @db.VarChar(50)
+  detail       String   @db.VarChar(255)
+  postalCode   String?  @db.VarChar(20)
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("mall_user_addresses")
+}
+
+model MallCartItem {
+  id        Int      @id @default(autoincrement())
+  tenantId  Int
+  userId    Int
+  productId Int
+  skuId     Int
+  quantity  Int      @default(1)
+  selected  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id])
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   MallProduct    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku       MallProductSku @relation(fields: [skuId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, skuId])
+  @@index([tenantId])
+  @@index([userId])
+  @@map("mall_cart_items")
+}
+
+model MallOrder {
+  id                  Int             @id @default(autoincrement())
+  tenantId            Int
+  userId              Int
+  orderNo             String          @unique @db.VarChar(50)
+  status              MallOrderStatus @default(PENDING_PAYMENT)
+  totalAmount         Decimal         @db.Decimal(10, 2)
+  freightAmount       Decimal         @default(0) @db.Decimal(10, 2)
+  discountAmount      Decimal         @default(0) @db.Decimal(10, 2)
+  payAmount           Decimal         @db.Decimal(10, 2)
+  paymentMethod       String?         @db.VarChar(50)
+  paymentNo           String?         @db.VarChar(100)
+  couponId            Int?
+  couponCode          String?         @db.VarChar(50)
+  couponDiscountAmount Decimal        @default(0) @db.Decimal(10, 2)
+  pointsUsed          Int             @default(0)
+  pointDiscountAmount Decimal         @default(0) @db.Decimal(10, 2)
+  addressSnapshotJson String          @db.Text
+  remark              String?         @db.VarChar(255)
+  pointReward         Int             @default(0)
+  paidAt              DateTime?
+  closedAt            DateTime?
+  completedAt         DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+
+  tenant              Tenant          @relation(fields: [tenantId], references: [id])
+  user                User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items               MallOrderItem[]
+  shipment            MallShipment?
+  reviews             MallProductReview[]
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@map("mall_orders")
+}
+
+model MallShipment {
+  id         Int      @id @default(autoincrement())
+  tenantId   Int
+  orderId    Int      @unique
+  company    String   @db.VarChar(100)
+  trackingNo String   @db.VarChar(100)
+  remark     String?  @db.VarChar(255)
+  shippedAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenant     Tenant   @relation(fields: [tenantId], references: [id])
+  order      MallOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("mall_shipments")
+}
+
+model MallOrderItem {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  orderId     Int
+  productId   Int
+  skuId       Int
+  productName String   @db.VarChar(100)
+  skuName     String   @db.VarChar(100)
+  cover       String?  @db.VarChar(500)
+  price       Decimal  @db.Decimal(10, 2)
+  quantity    Int
+  totalAmount Decimal  @db.Decimal(10, 2)
+  createdAt   DateTime @default(now())
+
+  order       MallOrder      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     MallProduct    @relation(fields: [productId], references: [id])
+  sku         MallProductSku @relation(fields: [skuId], references: [id])
+  review      MallProductReview?
+
+  @@index([tenantId])
+  @@index([orderId])
+  @@map("mall_order_items")
+}
+
+model MallProductReview {
+  id           Int        @id @default(autoincrement())
+  tenantId     Int
+  productId    Int
+  orderId      Int
+  orderItemId  Int        @unique
+  userId       Int
+  rating       Int        @default(5)
+  content      String     @db.Text
+  status       Int        @default(0) // 0待审核 1已通过 2已驳回
+  reply        String?    @db.Text
+  rejectReason String?    @db.VarChar(255)
+  repliedAt    DateTime?
+  repliedBy    Int?
+  auditedAt    DateTime?
+  auditedBy    Int?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id])
+  product      MallProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  order        MallOrder  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderItem    MallOrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([productId, status])
+  @@index([userId])
+  @@index([orderId])
+  @@map("mall_product_reviews")
+}
+
+// ==================== 活动管理 ====================
+
+model Activity {
+  id                    Int      @id @default(autoincrement())
+  tenantId              Int
+  title                 String   @db.VarChar(100)
+  coverImage            String?  @db.VarChar(500)
+  description           String?  @db.Text
+  startTime             DateTime?
+  endTime               DateTime?
+  registrationStartTime DateTime?
+  registrationEndTime   DateTime?
+  thresholdType         String   @default("NONE") @db.VarChar(50)
+  thresholdConfigJson   String?  @db.Text
+  maxParticipants       Int?
+  approvalMode          String   @default("AUTO") @db.VarChar(20)
+  paymentRequired       Boolean  @default(false)
+  priceCents            Int      @default(0)
+  sortOrder             Int      @default(0)
+  status                Int      @default(0)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  tenant                Tenant   @relation(fields: [tenantId], references: [id])
+  registrations         ActivityRegistration[]
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([sortOrder])
+  @@map("activities")
+}
+
+model ActivityRegistration {
+  id           Int       @id @default(autoincrement())
+  tenantId     Int
+  activityId   Int
+  userId       Int
+  status       String    @default("REGISTERED") @db.VarChar(30)
+  paymentStatus String   @default("NOT_REQUIRED") @db.VarChar(30)
+  paymentAmountCents Int  @default(0)
+  paidAt       DateTime?
+  reviewedAt   DateTime?
+  reviewedBy   Int?
+  reviewNote   String?   @db.VarChar(255)
+  registeredAt DateTime  @default(now())
+  cancelledAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  activity     Activity  @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, userId])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@index([paymentStatus])
+  @@map("activity_registrations")
+}
+
+model ServiceSection {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int
+  name            String   @db.VarChar(50)  // 业务名称
+  description     String?  @db.VarChar(500) // 业务描述
+  coverImage      String?  @db.VarChar(500) // 封面图片
+  detailContent   String?  @db.Text         // 详情内容(JSON)
+  relatedCourses  String?  @db.Text         // 关联课程ID(JSON数组)
+  relatedCoaches  String?  @db.Text         // 关联教练ID(JSON数组)
+  sortOrder       Int      @default(0)      // 排序
+  status          Int      @default(1)      // 0下架 1上架
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@map("service_sections")
+}
+
+// ==================== 教练管理 ====================
+
+/// 教练信息表
+model Coach {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  userId          Int       @unique
+  name            String    @db.VarChar(50)
+  avatar          String?   @db.VarChar(500)
+  phone           String    @db.VarChar(20)
+  specialty       String?   @db.VarChar(255) // 专长
+  introduction    String?   @db.Text // 简介
+  certifications  String?   @db.Text // 资质证书(JSON)
+  commissionRate  Decimal   @default(0.3) @db.Decimal(3, 2) // 提成比例
+  status          Int       @default(1) // 0离职 1在职
+  profileStatus   Int       @default(0) // 简介审核状态: 0未提交 1待审核 2已通过 3已驳回
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  user            User      @relation(fields: [userId], references: [id])
+  courses         Course[]
+  scheduleSeries  ScheduleSeries[]
+  scheduleSeriesRules ScheduleSeriesRule[]
+  scheduleExceptionRules ScheduleExceptionRule[] @relation("ScheduleExceptionNewCoach")
+  schedules       CourseSchedule[]
+  earnings        CoachEarning[]
+  soldMemberCards MemberCard[] @relation("MemberCardSalesCoach")
+  salesTargets    CoachSalesTarget[]
+  cardSaleShares  CoachCardSaleShare[]
+  referralRewards CoachReferralReward[]
+  customerSubscriptionMessageLogs CustomerSubscriptionMessageLog[]
+  responsibleCustomerProfiles CustomerProfile[] @relation("CustomerResponsibleCoach")
+  customerAssignments CustomerCoachAssignment[] @relation("CustomerAssignedCoach")
+  withdrawRecords WithdrawRecord[]
+  studentFollowUps StudentFollowUp[]
+  profileReviews  CoachProfileReview[]
+  scheduleChangeRequests CoachScheduleChangeRequest[]
+  trainingRecords TrainingRecord[]
+  trainingPlans TrainingPlan[]
+  trainingPlanTemplates TrainingPlanTemplate[]
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("coaches")
+}
+
+/// 教练简介审核记录表
+model CoachProfileReview {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  coachId         Int
+  avatar          String?   @db.VarChar(500)   // 提交的头像
+  introduction    String?   @db.Text           // 提交的简介
+  certifications  String?   @db.Text           // 提交的资质证书(JSON)
+  specialty       String?   @db.VarChar(255)   // 提交的擅长课程
+  status          Int       @default(0)        // 0待审核 1已通过 2已驳回
+  rejectReason    String?   @db.VarChar(500)   // 驳回原因
+  auditedBy       Int?                         // 审核人
+  auditedAt       DateTime?                    // 审核时间
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  coach           Coach     @relation(fields: [coachId], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([status])
+  @@map("coach_profile_reviews")
+}
+
+/// 教练排班设置
+model CoachScheduleSetting {
+  id          Int      @id @default(autoincrement())
+  coachId     Int
+  dayOfWeek   Int      // 0-6 周日-周六
+  startTime   String   @db.VarChar(10) // HH:mm
+  endTime     String   @db.VarChar(10) // HH:mm
+  isAvailable Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([coachId, dayOfWeek, startTime])
+  @@index([coachId])
+  @@map("coach_schedule_settings")
+}
+
+enum CoachScheduleChangeRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+model CoachScheduleChangeRequest {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  coachId         Int
+  scheduleId      Int
+  actionType      String    @db.VarChar(30)
+  applyScope      String    @db.VarChar(20)
+  payloadJson     String    @db.Text
+  reason          String?   @db.VarChar(255)
+  status          CoachScheduleChangeRequestStatus @default(PENDING)
+  auditRemark     String?   @db.VarChar(255)
+  auditedBy       Int?
+  auditedAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  coach           Coach     @relation(fields: [coachId], references: [id])
+  schedule        CourseSchedule @relation(fields: [scheduleId], references: [id])
+  auditor         User?     @relation("CoachScheduleChangeAuditor", fields: [auditedBy], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([scheduleId])
+  @@index([status])
+  @@map("coach_schedule_change_requests")
+}
+
+model ScheduleResource {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  name        String   @db.VarChar(100)
+  code        String?  @db.VarChar(50)
+  type        String   @default("ROOM") @db.VarChar(20)
+  capacity    Int?
+  status      Int      @default(1)
+  remark      String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  schedules   CourseSchedule[]
+  series      ScheduleSeries[]
+  seriesRules ScheduleSeriesRule[]
+  exceptionRules ScheduleExceptionRule[] @relation("ScheduleExceptionNewResource")
+
+  @@index([tenantId])
+  @@index([status])
+  @@unique([tenantId, name])
+  @@unique([tenantId, code])
+  @@map("schedule_resources")
+}
+
+// ==================== 课程管理 ====================
+
+/// 课程表
+model Course {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  coachId         Int?
+  allowedCoachIds String?   @db.Text
+  name            String    @db.VarChar(100)
+  description     String?   @db.Text
+  coverImage      String?   @db.VarChar(500)
+  duration        Int       @default(60) // 时长(分钟)
+  maxStudents     Int       @default(10)
+  price           Decimal   @db.Decimal(10, 2)
+  type            CourseType @default(GROUP) // 课程类型
+  difficulty      Int       @default(1) // 1初级 2中级 3高级
+  status          Int       @default(1) // 0下架 1上架
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  coach           Coach?    @relation(fields: [coachId], references: [id])
+  scheduleSeries  ScheduleSeries[]
+  scheduleSeriesRules ScheduleSeriesRule[]
+  schedules       CourseSchedule[]
+  trainingRecords TrainingRecord[]
+  trainingPlans   TrainingPlan[]
+  trainingPlanTemplates TrainingPlanTemplate[]
+  courseGroupRules CourseGroupRule[]
+  courseGroupSessions CourseGroupSession[]
+  courseGroupOrders CourseGroupOrder[]
+  courseEntitlements CourseEntitlement[]
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([status])
+  @@map("courses")
+}
+
+/// 课程类型枚举
+enum CourseType {
+  PRIVATE   // 私教课
+  GROUP     // 团课
+  WORKSHOP  // 工作坊
+}
+
+enum CourseGroupRuleStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum CourseGroupSessionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum CourseGroupParticipantRole {
+  LEADER
+  MEMBER
+}
+
+enum CourseGroupParticipantStatus {
+  PAID
+  REFUNDED
+  CANCELLED
+}
+
+enum CourseGroupOrderStatus {
+  PAID
+  REFUNDED
+  FULFILLED
+}
+
+enum CourseEntitlementStatus {
+  ACTIVE
+  USED
+  EXPIRED
+  REVOKED
+}
+
+model CourseGroupRule {
+  id                   Int      @id @default(autoincrement())
+  tenantId             Int
+  courseId             Int
+  groupPriceCents      Int
+  requiredParticipants Int
+  validMinutes         Int
+  maxGroups            Int?
+  soldGroups           Int      @default(0)
+  status               CourseGroupRuleStatus @default(ACTIVE)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  tenant               Tenant   @relation(fields: [tenantId], references: [id])
+  course               Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  sessions             CourseGroupSession[]
+
+  @@index([tenantId])
+  @@index([courseId])
+  @@index([status])
+  @@unique([tenantId, courseId])
+  @@map("course_group_rules")
+}
+
+model CourseGroupSession {
+  id                           Int      @id @default(autoincrement())
+  tenantId                     Int
+  ruleId                       Int
+  courseId                     Int
+  leaderUserId                 Int
+  status                       CourseGroupSessionStatus @default(PENDING)
+  requiredParticipantsSnapshot Int
+  groupPriceCentsSnapshot      Int
+  courseNameSnapshot           String   @db.VarChar(100)
+  courseCoverSnapshot          String?  @db.VarChar(500)
+  expiresAt                    DateTime
+  succeededAt                  DateTime?
+  failedAt                     DateTime?
+  cancelledAt                  DateTime?
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  tenant                       Tenant   @relation(fields: [tenantId], references: [id])
+  rule                         CourseGroupRule @relation(fields: [ruleId], references: [id])
+  course                       Course   @relation(fields: [courseId], references: [id])
+  leader                       User     @relation("CourseGroupLeader", fields: [leaderUserId], references: [id])
+  participants                 CourseGroupParticipant[]
+  orders                       CourseGroupOrder[]
+
+  @@index([tenantId])
+  @@index([ruleId])
+  @@index([courseId])
+  @@index([leaderUserId])
+  @@index([status])
+  @@index([expiresAt])
+  @@map("course_group_sessions")
+}
+
+model CourseGroupParticipant {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int
+  sessionId       Int
+  userId          Int
+  role            CourseGroupParticipantRole @default(MEMBER)
+  status          CourseGroupParticipantStatus @default(PAID)
+  paidAmountCents Int
+  paidAt          DateTime?
+  refundedAt      DateTime?
+  refundReason    String?  @db.VarChar(255)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  session         CourseGroupSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id])
+  order           CourseGroupOrder?
+
+  @@unique([sessionId, userId])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@map("course_group_participants")
+}
+
+model CourseGroupOrder {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int
+  sessionId       Int
+  participantId   Int      @unique
+  userId          Int
+  courseId        Int
+  orderNo         String   @unique @db.VarChar(50)
+  amountCents     Int
+  paymentMode     String   @default("MOCK") @db.VarChar(30)
+  status          CourseGroupOrderStatus @default(PAID)
+  fulfilledAt     DateTime?
+  refundedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  session         CourseGroupSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  participant     CourseGroupParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id])
+  course          Course   @relation(fields: [courseId], references: [id])
+  entitlement     CourseEntitlement?
+
+  @@index([tenantId])
+  @@index([sessionId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([status])
+  @@map("course_group_orders")
+}
+
+model CourseEntitlement {
+  id              Int      @id @default(autoincrement())
+  tenantId        Int
+  userId          Int
+  courseId        Int
+  sourceType      String   @default("COURSE_GROUP") @db.VarChar(50)
+  sourceOrderId   Int?     @unique
+  sourceRedeemOrderId Int? @unique
+  remainingUses   Int      @default(1)
+  status          CourseEntitlementStatus @default(ACTIVE)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant          Tenant   @relation(fields: [tenantId], references: [id])
+  user            User     @relation(fields: [userId], references: [id])
+  course          Course   @relation(fields: [courseId], references: [id])
+  sourceOrder     CourseGroupOrder? @relation(fields: [sourceOrderId], references: [id], onDelete: Cascade)
+  sourceRedeemOrder PointRedeemOrder? @relation(fields: [sourceRedeemOrderId], references: [id], onDelete: Cascade)
+  bookings        Booking[]
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([courseId])
+  @@index([status])
+  @@map("course_entitlements")
+}
+
+/// 课程排期表
+enum ScheduleSeriesRuleStatus {
+  ACTIVE
+  PAUSED
+  ENDED
+}
+
+enum ScheduleExceptionActionType {
+  CANCEL
+  RESCHEDULE
+  SUBSTITUTE
+  CHANGE_RESOURCE
+}
+
+enum ScheduleExceptionRuleStatus {
+  ACTIVE
+  APPLIED
+  REVOKED
+}
+
+model ScheduleSeriesRule {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  courseId        Int
+  coachId         Int
+  resourceId      Int?
+  name            String?   @db.VarChar(100)
+  startDate       DateTime
+  endDate         DateTime
+  weekdays        String    @db.VarChar(50)
+  startTime       String    @db.VarChar(10)
+  endTime         String    @db.VarChar(10)
+  location        String?   @db.VarChar(100)
+  maxStudents     Int       @default(10)
+  status          ScheduleSeriesRuleStatus @default(ACTIVE)
+  createdBy       Int?
+  createdRole     String?   @db.VarChar(20)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  course          Course    @relation(fields: [courseId], references: [id])
+  coach           Coach     @relation(fields: [coachId], references: [id])
+  resource        ScheduleResource? @relation(fields: [resourceId], references: [id])
+  creator         User?     @relation(fields: [createdBy], references: [id])
+  legacySeries    ScheduleSeries[]
+  exceptionRules  ScheduleExceptionRule[]
+
+  @@index([tenantId])
+  @@index([courseId])
+  @@index([coachId])
+  @@index([resourceId])
+  @@index([status])
+  @@map("schedule_series_rules")
+}
+
+model ScheduleExceptionRule {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  seriesRuleId    Int
+  scheduleId      Int?
+  targetDate      DateTime  @db.Date
+  actionType      ScheduleExceptionActionType
+  newCoachId      Int?
+  newResourceId   Int?
+  newStartTime    DateTime?
+  newEndTime      DateTime?
+  reason          String?   @db.VarChar(255)
+  status          ScheduleExceptionRuleStatus @default(ACTIVE)
+  createdBy       Int?
+  createdRole     String?   @db.VarChar(20)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  seriesRule      ScheduleSeriesRule @relation(fields: [seriesRuleId], references: [id])
+  schedule        CourseSchedule? @relation(fields: [scheduleId], references: [id])
+  newCoach        Coach?    @relation("ScheduleExceptionNewCoach", fields: [newCoachId], references: [id])
+  newResource     ScheduleResource? @relation("ScheduleExceptionNewResource", fields: [newResourceId], references: [id])
+  creator         User?     @relation(fields: [createdBy], references: [id])
+
+  @@index([tenantId])
+  @@index([seriesRuleId])
+  @@index([scheduleId])
+  @@index([targetDate])
+  @@index([status])
+  @@map("schedule_exception_rules")
+}
+
+model ScheduleSeries {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  courseId        Int
+  coachId         Int
+  ruleId          Int?
+  resourceId      Int?
+  startDate       DateTime
+  endDate         DateTime
+  weekdays        String    @db.VarChar(50)
+  startTime       String    @db.VarChar(10)
+  endTime         String    @db.VarChar(10)
+  location        String?   @db.VarChar(100)
+  maxStudents     Int       @default(10)
+  status          Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  course          Course    @relation(fields: [courseId], references: [id])
+  coach           Coach     @relation(fields: [coachId], references: [id])
+  rule            ScheduleSeriesRule? @relation(fields: [ruleId], references: [id])
+  resource        ScheduleResource? @relation(fields: [resourceId], references: [id])
+  schedules       CourseSchedule[]
+
+  @@index([tenantId])
+  @@index([courseId])
+  @@index([coachId])
+  @@index([ruleId])
+  @@index([resourceId])
+  @@index([status])
+  @@map("schedule_series")
+}
+
+model CourseSchedule {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  courseId        Int
+  coachId         Int
+  seriesId        Int?
+  resourceId      Int?
+  startTime       DateTime
+  endTime         DateTime
+  location        String?   @db.VarChar(100)
+  maxStudents     Int       @default(10)
+  bookedCount     Int       @default(0)
+  status          ScheduleStatus @default(SCHEDULED)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  course          Course    @relation(fields: [courseId], references: [id])
+  coach           Coach     @relation(fields: [coachId], references: [id])
+  series          ScheduleSeries? @relation(fields: [seriesId], references: [id])
+  resource        ScheduleResource? @relation(fields: [resourceId], references: [id])
+  bookings        Booking[]
+  changeLogs      ScheduleChangeLog[]
+  notificationTasks ScheduleNotificationTask[]
+  exceptionRules  ScheduleExceptionRule[]
+  coachScheduleChangeRequests CoachScheduleChangeRequest[]
+  trainingRecords TrainingRecord[]
+
+  @@index([tenantId])
+  @@index([courseId])
+  @@index([coachId])
+  @@index([seriesId])
+  @@index([resourceId])
+  @@index([startTime])
+  @@index([status])
+  @@map("course_schedules")
+}
+
+model ScheduleChangeLog {
+  id                Int       @id @default(autoincrement())
+  tenantId          Int
+  scheduleId        Int
+  seriesId          Int?
+  actionType        String    @db.VarChar(30)
+  scope             String    @db.VarChar(20)
+  reason            String?   @db.VarChar(255)
+  operatorRole      String    @db.VarChar(20)
+  operatorId        Int
+  beforeCoachId     Int?
+  afterCoachId      Int?
+  beforeStartTime   DateTime?
+  afterStartTime    DateTime?
+  beforeEndTime     DateTime?
+  afterEndTime      DateTime?
+  beforeLocation    String?   @db.VarChar(100)
+  afterLocation     String?   @db.VarChar(100)
+  createdAt         DateTime  @default(now())
+
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+  schedule          CourseSchedule @relation(fields: [scheduleId], references: [id])
+  notificationTasks ScheduleNotificationTask[]
+
+  @@index([tenantId])
+  @@index([scheduleId])
+  @@index([seriesId])
+  @@index([actionType])
+  @@map("schedule_change_logs")
+}
+
+/// 排期状态枚举
+enum ScheduleStatus {
+  SCHEDULED   // 已排期
+  IN_PROGRESS // 进行中
+  COMPLETED   // 已完成
+  CANCELLED   // 已取消
+}
+
+// ==================== 会员卡管理 ====================
+
+/// 会员卡模板表
+model CardTemplate {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  name            String    @db.VarChar(100)
+  type            CardType  @default(TIMES)
+  price           Decimal   @db.Decimal(10, 2)
+  originalPrice   Decimal?  @db.Decimal(10, 2)
+  times           Int?      // 次数(次卡)
+  days            Int?      // 有效天数(期限卡)
+  description     String?   @db.Text
+  commissionMode  String    @default("COACH_DEFAULT") @db.VarChar(30)
+  commissionRate  Decimal?  @db.Decimal(5, 4)
+  commissionAmount Decimal? @db.Decimal(10, 2)
+  status          Int       @default(1) // 0下架 1上架
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  memberCards     MemberCard[]
+
+  @@index([tenantId])
+  @@map("card_templates")
+}
+
+/// 会员卡类型枚举
+enum CardType {
+  TIMES     // 次卡
+  DURATION  // 期限卡
+  UNLIMITED // 无限卡
+}
+
+/// 会员卡实例表
+model MemberCard {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  userId          Int
+  templateId      Int
+  salesCoachId    Int?
+  saleLinkId      Int?
+  saleCode        String?   @db.VarChar(64)
+  cardNo          String    @unique @db.VarChar(50)
+  remainingTimes  Int?      // 剩余次数
+  expiredAt       DateTime? // 过期时间
+  saleAmount      Decimal?  @db.Decimal(10, 2)
+  saleSource      String    @default("OWNER") @db.VarChar(30)
+  soldAt          DateTime?
+  refundedAt      DateTime?
+  voidedAt        DateTime?
+  status          Int       @default(1) // 0已用完 1正常 2已过期 3已退款
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  user            User      @relation(fields: [userId], references: [id])
+  template        CardTemplate @relation(fields: [templateId], references: [id])
+  salesCoach      Coach?    @relation("MemberCardSalesCoach", fields: [salesCoachId], references: [id])
+  bookings        Booking[]
+  coachEarnings   CoachEarning[]
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([salesCoachId])
+  @@index([saleLinkId])
+  @@index([saleCode])
+  @@index([soldAt])
+  @@index([cardNo])
+  @@map("member_cards")
+}
+
+model CoachCardSaleLink {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  coachId         Int
+  templateId      Int?
+  code            String    @unique @db.VarChar(64)
+  status          Int       @default(1) // 0停用 1启用
+  expiresAt       DateTime?
+  clickCount      Int       @default(0)
+  orderCount      Int       @default(0)
+  dealAmount      Decimal   @default(0) @db.Decimal(10, 2)
+  lastClickedAt   DateTime?
+  lastSoldAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  shares          CoachCardSaleShare[]
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([templateId])
+  @@index([status])
+  @@map("coach_card_sale_links")
+}
+
+model CoachSalesTarget {
+  id                     Int      @id @default(autoincrement())
+  tenantId               Int
+  coachId                Int
+  month                  String   @db.VarChar(7)
+  targetAmount           Decimal  @default(0) @db.Decimal(10, 2)
+  targetCardCount        Int      @default(0)
+  targetNewCustomerCount Int      @default(0)
+  createdBy              Int?
+  updatedBy              Int?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id])
+  coach                  Coach    @relation(fields: [coachId], references: [id])
+
+  @@unique([tenantId, coachId, month])
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([month])
+  @@map("coach_sales_targets")
+}
+
+model CoachCardSaleShare {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int
+  coachId        Int
+  saleLinkId     Int?
+  saleCode       String    @db.VarChar(64)
+  channel        String    @default("WECHAT") @db.VarChar(30)
+  eventType      String    @default("SHARE") @db.VarChar(20)
+  viewerUserId   Int?
+  memberCardId   Int?
+  createdAt      DateTime  @default(now())
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  coach          Coach     @relation(fields: [coachId], references: [id])
+  saleLink       CoachCardSaleLink? @relation(fields: [saleLinkId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([saleLinkId])
+  @@index([saleCode])
+  @@index([eventType])
+  @@index([createdAt])
+  @@map("coach_card_sale_shares")
+}
+
+model CoachReferralReward {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int
+  coachId        Int
+  saleLinkId     Int?
+  memberCardId   Int?      @unique
+  referredUserId Int?
+  sourceShareId  Int?
+  status         String    @default("PENDING") @db.VarChar(20)
+  rewardAmount   Decimal   @default(0) @db.Decimal(10, 2)
+  reason         String?   @db.VarChar(500)
+  auditedBy      Int?
+  auditedAt      DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  coach          Coach     @relation(fields: [coachId], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([saleLinkId])
+  @@index([referredUserId])
+  @@index([status])
+  @@map("coach_referral_rewards")
+}
+
+model CustomerProfile {
+  id                  Int       @id @default(autoincrement())
+  tenantId            Int
+  userId              Int
+  responsibleCoachId  Int?
+  firstCardOpenedAt   DateTime?
+  lastCardOpenedAt    DateTime?
+  lastClassAt         DateTime?
+  lastFollowUpAt      DateTime?
+  personality         String?   @db.VarChar(255)
+  trainingNeeds       String?   @db.VarChar(500)
+  fitnessGoal         String?   @db.VarChar(500)
+  sportBase           String?   @db.VarChar(500)
+  injuryNote          String?   @db.VarChar(500)
+  preferredClassTime  String?   @db.VarChar(100)
+  memberTags          String?   @db.VarChar(500)
+  serviceNote         String?   @db.Text
+  riskStatus          String    @default("NORMAL") @db.VarChar(30)
+  nextFollowDate      DateTime? @db.Date
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  tenant              Tenant    @relation(fields: [tenantId], references: [id])
+  user                User      @relation("CustomerProfileUser", fields: [userId], references: [id])
+  responsibleCoach    Coach?    @relation("CustomerResponsibleCoach", fields: [responsibleCoachId], references: [id])
+
+  @@unique([tenantId, userId])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([responsibleCoachId])
+  @@index([riskStatus])
+  @@index([nextFollowDate])
+  @@map("customer_profiles")
+}
+
+model CustomerTag {
+  id          Int       @id @default(autoincrement())
+  tenantId    Int
+  name        String    @db.VarChar(50)
+  groupName   String?   @db.VarChar(50)
+  color       String?   @db.VarChar(20)
+  description String?   @db.VarChar(255)
+  status      Int       @default(1)
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  assignments CustomerTagAssignment[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId])
+  @@index([status])
+  @@map("customer_tags")
+}
+
+model CustomerTagAssignment {
+  id          Int       @id @default(autoincrement())
+  tenantId    Int
+  userId      Int
+  tagId       Int
+  assignedBy  Int?
+  createdAt   DateTime  @default(now())
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  user        User      @relation("CustomerTagAssignmentUser", fields: [userId], references: [id])
+  tag         CustomerTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId, tagId])
+  @@index([tenantId])
+  @@index([userId])
+  @@index([tagId])
+  @@map("customer_tag_assignments")
+}
+
+model CustomerSubscriptionMessageLog {
+  id             Int       @id @default(autoincrement())
+  tenantId       Int
+  coachId        Int
+  customerUserId Int
+  templateId     String?   @db.VarChar(100)
+  messageType    String    @default("BIRTHDAY") @db.VarChar(30)
+  bizDate        DateTime  @db.Date
+  status         String    @default("PENDING") @db.VarChar(20)
+  failReason     String?   @db.VarChar(500)
+  sentAt         DateTime?
+  createdAt      DateTime  @default(now())
+
+  tenant         Tenant    @relation(fields: [tenantId], references: [id])
+  coach          Coach     @relation(fields: [coachId], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([customerUserId])
+  @@index([bizDate])
+  @@index([status])
+  @@map("customer_subscription_message_logs")
+}
+
+model CustomerCoachAssignment {
+  id          Int       @id @default(autoincrement())
+  tenantId    Int
+  userId      Int
+  coachId     Int
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  assignedBy  Int?
+  endedBy     Int?
+  reason      String?   @db.VarChar(500)
+  createdAt   DateTime  @default(now())
+
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  user        User      @relation("CustomerAssignmentUser", fields: [userId], references: [id])
+  coach       Coach     @relation("CustomerAssignedCoach", fields: [coachId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([coachId])
+  @@index([endedAt])
+  @@map("customer_coach_assignments")
+}
+
+model CustomerProfileAudit {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  userId      Int
+  operatorId  Int?
+  action      String   @db.VarChar(50)
+  beforeJson  String?  @db.Text
+  afterJson   String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([operatorId])
+  @@index([action])
+  @@map("customer_profile_audits")
+}
+
+// ==================== 预约管理 ====================
+
+/// 预约表
+model Booking {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  userId          Int
+  scheduleId      Int
+  memberCardId    Int?
+  courseEntitlementId Int?
+  bookingNo       String    @unique @db.VarChar(50)
+  verifyCode      String?   @db.VarChar(20) // 核销码
+  waitlistOrder   Int?
+  status          BookingStatus @default(PENDING)
+  verifiedAt      DateTime? // 核销时间
+  verifiedBy      Int?      // 核销人
+  cancelledAt     DateTime? // 取消时间
+  cancelReason    String?   @db.VarChar(255)
+  remark          String?   @db.VarChar(255)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  user            User      @relation(fields: [userId], references: [id])
+  schedule        CourseSchedule @relation(fields: [scheduleId], references: [id])
+  memberCard      MemberCard? @relation(fields: [memberCardId], references: [id])
+  courseEntitlement CourseEntitlement? @relation(fields: [courseEntitlementId], references: [id])
+  notificationTasks ScheduleNotificationTask[]
+  trainingRecord  TrainingRecord?
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([scheduleId])
+  @@index([courseEntitlementId])
+  @@index([scheduleId, status, waitlistOrder])
+  @@index([bookingNo])
+  @@index([verifyCode])
+  @@index([status])
+  @@map("bookings")
+}
+
+/// 预约状态枚举
+enum BookingStatus {
+  WAITLIST
+  PENDING     // 待确认
+  CONFIRMED   // 已确认
+  CHECKED_IN  // 已签到
+  COMPLETED   // 已完成
+  CANCELLED   // 已取消
+  NO_SHOW     // 缺席
+}
+
+// ==================== 收入与提现 ====================
+
+/// 教练收入记录
+model TrainingRecord {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  userId      Int
+  coachId     Int?
+  bookingId   Int?     @unique
+  scheduleId  Int?
+  courseId    Int?
+  courseName  String   @db.VarChar(100)
+  trainedAt   DateTime
+  location    String?  @db.VarChar(100)
+  memberNote  String?  @db.Text
+  coachNote   String?  @db.Text
+  source      String   @default("BOOKING") @db.VarChar(30)
+  status      String   @default("ACTIVE") @db.VarChar(30)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+  coach       Coach?   @relation(fields: [coachId], references: [id])
+  booking     Booking? @relation(fields: [bookingId], references: [id])
+  schedule    CourseSchedule? @relation(fields: [scheduleId], references: [id])
+  course      Course?  @relation(fields: [courseId], references: [id])
+  images      TrainingRecordImage[]
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([coachId])
+  @@index([scheduleId])
+  @@index([courseId])
+  @@index([trainedAt])
+  @@index([status])
+  @@map("training_records")
+}
+
+model TrainingRecordImage {
+  id           Int      @id @default(autoincrement())
+  tenantId     Int
+  recordId     Int
+  uploadedBy   Int
+  uploaderRole String   @db.VarChar(20)
+  imageUrl     String   @db.VarChar(500)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  tenant       Tenant   @relation(fields: [tenantId], references: [id])
+  record       TrainingRecord @relation(fields: [recordId], references: [id], onDelete: Cascade)
+  uploader     User     @relation(fields: [uploadedBy], references: [id])
+
+  @@index([tenantId])
+  @@index([recordId])
+  @@index([uploadedBy])
+  @@index([uploaderRole])
+  @@map("training_record_images")
+}
+
+model TrainingPlan {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  coachId     Int
+  courseId    Int
+  title       String   @db.VarChar(100)
+  goal        String?  @db.VarChar(500)
+  content     String   @db.Text
+  coachNote   String?  @db.Text
+  status      String   @default("ACTIVE") @db.VarChar(30)
+  updatedBy   Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  coach       Coach    @relation(fields: [coachId], references: [id])
+  course      Course   @relation(fields: [courseId], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([courseId])
+  @@index([status])
+  @@unique([tenantId, coachId, courseId])
+  @@map("training_plans")
+}
+
+model TrainingPlanTemplate {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int
+  coachId     Int
+  courseId    Int?
+  title       String   @db.VarChar(100)
+  goal        String?  @db.VarChar(500)
+  content     String   @db.Text
+  coachNote   String?  @db.Text
+  status      String   @default("ACTIVE") @db.VarChar(30)
+  usageCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  coach       Coach    @relation(fields: [coachId], references: [id])
+  course      Course?  @relation(fields: [courseId], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([courseId])
+  @@index([status])
+  @@map("training_plan_templates")
+}
+
+model CoachEarning {
+  id              Int       @id @default(autoincrement())
+  coachId         Int
+  bookingId       Int?
+  memberCardId    Int?
+  amount          Decimal   @db.Decimal(10, 2)
+  type            String    @db.VarChar(50) // course/bonus/other
+  description     String?   @db.VarChar(255)
+  status          Int       @default(0) // 0待结算 1已结算 2已提现
+  settledAt       DateTime?
+  createdAt       DateTime  @default(now())
+
+  coach           Coach     @relation(fields: [coachId], references: [id])
+  memberCard      MemberCard? @relation(fields: [memberCardId], references: [id])
+
+  @@index([coachId])
+  @@index([memberCardId])
+  @@index([status])
+  @@map("coach_earnings")
+}
+
+/// 提现记录
+model WithdrawRecord {
+  id              Int       @id @default(autoincrement())
+  coachId         Int
+  amount          Decimal   @db.Decimal(10, 2)
+  fee             Decimal   @default(0) @db.Decimal(10, 2)
+  actualAmount    Decimal   @db.Decimal(10, 2)
+  accountType     String    @db.VarChar(50) // wechat/alipay/bank
+  accountName     String    @db.VarChar(100)
+  accountNo       String?   @db.VarChar(100)
+  status          Int       @default(0) // 0待审核 1处理中 2已完成 3已拒绝
+  remark          String?   @db.VarChar(255)
+  processedAt     DateTime?
+  processedBy     Int?
+  createdAt       DateTime  @default(now())
+
+  coach           Coach     @relation(fields: [coachId], references: [id])
+
+  @@index([coachId])
+  @@index([status])
+  @@map("withdraw_records")
+}
+
+// ==================== 学员跟进 ====================
+
+/// 学员跟进记录
+model StudentFollowUp {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  coachId         Int
+  studentUserId   Int
+  content         String    @db.Text
+  nextFollowDate  DateTime? @db.Date
+  createdAt       DateTime  @default(now())
+
+  coach           Coach     @relation(fields: [coachId], references: [id])
+
+  @@index([tenantId])
+  @@index([coachId])
+  @@index([studentUserId])
+  @@map("student_follow_ups")
+}
+
+// ==================== 优惠券与积分 ====================
+
+/// 下发规则表
+model CouponRule {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  name            String    @db.VarChar(100)  // 规则名称
+  type            String    @db.VarChar(50)   // POINTS_REDEEM/INVITE_NEW/FIRST_BOOK/MILESTONE
+  description     String?   @db.VarChar(500)
+  // 触发条件
+  triggerType     String    @db.VarChar(50)   // booking_count/points_threshold/invite_count/manual
+  triggerValue    Int       @default(0)       // 触发数量尴局
+  // 优惠券内容
+  couponType      String    @db.VarChar(50)   // discount/cash_off/free_class
+  couponValue     Decimal   @db.Decimal(10,2) // 折扣量/抓下金额
+  minOrderAmount  Decimal?  @db.Decimal(10,2) // 最低使用金额
+  validDays       Int       @default(30)      // 优惠券有效天数
+  isEnabled       Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  coupons         Coupon[]
+
+  @@index([tenantId])
+  @@index([isEnabled])
+  @@map("coupon_rules")
+}
+
+/// 用户优惠券实例
+model Coupon {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  userId          Int
+  ruleId          Int?
+  code            String    @unique @db.VarChar(50)  // 优惠券码
+  type            String    @db.VarChar(50)           // discount/cash_off/free_class
+  value           Decimal   @db.Decimal(10,2)         // 折扣量/抓下金额
+  minOrderAmount  Decimal?  @db.Decimal(10,2)
+  description     String?   @db.VarChar(255)
+  expiredAt       DateTime
+  usedAt          DateTime?
+  status          Int       @default(0) // 0未使用 1已使用 2已过期
+  sourceType      String    @db.VarChar(50) // rule_trigger/manual_issue
+  createdAt       DateTime  @default(now())
+
+  rule            CouponRule? @relation(fields: [ruleId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@index([code])
+  @@map("coupons")
+}
+
+/// 用户积分记录
+model PointRecord {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  userId          Int
+  points          Int       // 积分变动（正/负）
+  balance         Int       // 变动后的积分余额
+  type            String    @db.VarChar(50) // booking_complete/invite_new/coupon_redeem/admin_adjust
+  description     String?   @db.VarChar(255)
+  relatedId       Int?      // 关联对象ID
+  createdAt       DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([userId])
+  @@map("point_records")
+}
+
+// ==================== 反馈管理 ====================
+
+/// 用户反馈表
+model PointRedeemItem {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  type            String    @db.VarChar(30)
+  name            String    @db.VarChar(100)
+  description     String?   @db.VarChar(500)
+  coverImage      String?   @db.VarChar(500)
+  pointsCost      Int
+  targetId        Int
+  skuId           Int?
+  quantity        Int       @default(1)
+  stockLimit      Int?
+  redeemedCount   Int       @default(0)
+  perUserLimit    Int       @default(0)
+  status          Int       @default(1)
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  orders          PointRedeemOrder[]
+
+  @@index([tenantId])
+  @@index([type])
+  @@index([status])
+  @@index([sortOrder])
+  @@map("point_redeem_items")
+}
+
+model PointRedeemOrder {
+  id                  Int       @id @default(autoincrement())
+  tenantId            Int
+  userId              Int
+  itemId              Int
+  type                String    @db.VarChar(30)
+  pointsCost          Int
+  quantity            Int       @default(1)
+  status              String    @default("FULFILLED") @db.VarChar(30)
+  targetSnapshotJson  String?   @db.Text
+  fulfillmentType     String?   @db.VarChar(50)
+  fulfillmentId       Int?
+  pointRecordId       Int?
+  addressSnapshotJson String?   @db.Text
+  remark              String?   @db.VarChar(255)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  tenant              Tenant    @relation(fields: [tenantId], references: [id])
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item                PointRedeemItem @relation(fields: [itemId], references: [id])
+  courseEntitlement   CourseEntitlement?
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([itemId])
+  @@index([type])
+  @@index([status])
+  @@map("point_redeem_orders")
+}
+
+model PointRewardRule {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  eventType       String    @db.VarChar(50)
+  points          Int       @default(0)
+  maxPerDay       Int       @default(0)
+  maxPerMonth     Int       @default(0)
+  maxPerUser      Int       @default(0)
+  totalLimit      Int       @default(0)
+  issuedCount     Int       @default(0)
+  description     String?   @db.VarChar(255)
+  isEnabled       Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, eventType])
+  @@index([tenantId])
+  @@index([eventType])
+  @@index([isEnabled])
+  @@map("point_reward_rules")
+}
+
+model Feedback {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int?
+  userId          Int
+  type            String    @db.VarChar(50) // suggestion/bug/complaint/other
+  content         String    @db.Text
+  images          String?   @db.Text // JSON数组
+  contact         String?   @db.VarChar(50)
+  status          Int       @default(0) // 0待处理 1处理中 2已处理
+  reply           String?   @db.Text
+  repliedAt       DateTime?
+  repliedBy       Int?
+  createdAt       DateTime  @default(now())
+
+  user            User      @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([status])
+  @@map("feedbacks")
+}
+
+// ==================== 系统配置 ====================
+
+/// 系统配置表
+model SystemConfig {
+  id              Int       @id @default(autoincrement())
+  key             String    @unique @db.VarChar(100)
+  value           String    @db.Text
+  description     String?   @db.VarChar(255)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@map("system_configs")
+}
+
+/// 平台协议配置
+model PlatformAgreement {
+  id              Int       @id @default(autoincrement())
+  type            String    @unique @db.VarChar(30) // USER/PRIVACY/MERCHANT
+  title           String    @db.VarChar(100)
+  content         String    @db.Text
+  version         String?   @db.VarChar(50)
+  status          Int       @default(1) // 0停用 1启用
+  updatedBy       Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@map("platform_agreements")
+}
+
+// ==================== P端平台管理 ====================
+
+/// 订阅套餐表
+model SubscriptionPlan {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(50)  // BASIC/PRO/ENTERPRISE
+  displayName     String    @db.VarChar(100) // 显示名称
+  price           Decimal   @db.Decimal(10, 2) // 月费
+  yearlyPrice     Decimal?  @db.Decimal(10, 2) // 年费(优惠价)
+  maxUsers        Int       @default(100)    // 最大用户数
+  maxCourses      Int       @default(50)     // 最大课程数
+  maxCoaches      Int       @default(10)     // 最大教练数
+  features        String?   @db.Text         // 功能列表JSON
+  commissionRate  Decimal   @default(0.02) @db.Decimal(5, 4) // 平台抽成比例
+  status          Int       @default(1)      // 0禁用 1启用
+  sortOrder       Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  subscriptions   TenantSubscription[]
+
+  @@map("subscription_plans")
+}
+
+/// 商户订阅记录表
+model TenantSubscription {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  planId          Int
+  startAt         DateTime  @default(now())
+  expiredAt       DateTime
+  amount          Decimal   @db.Decimal(10, 2) // 实付金额
+  paymentMethod   String?   @db.VarChar(50)    // wechat/alipay/transfer
+  paymentNo       String?   @db.VarChar(100)   // 支付流水号
+  status          Int       @default(1)        // 0取消 1生效 2过期
+  remark          String?   @db.VarChar(255)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  tenant          Tenant    @relation(fields: [tenantId], references: [id])
+  plan            SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@index([tenantId])
+  @@index([planId])
+  @@index([status])
+  @@map("tenant_subscriptions")
+}
+
+/// 主题审核记录表
+model ThemeAudit {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int
+  submittedBy     Int       // 提交人userId
+  beforeData      String?   @db.Text  // 修改前的主题配置JSON
+  afterData       String    @db.Text  // 修改后的主题配置JSON
+  changeType      String    @db.VarChar(50) // logo/banner/color/name/all/material
+  auditType       String    @default("THEME") @db.VarChar(50) // THEME/MATERIAL
+  materialUrl     String?   @db.VarChar(500)
+  autoAuditStatus String    @default("NOT_RUN") @db.VarChar(30) // NOT_RUN/PASSED/REVIEW/FAILED
+  autoAuditResult String?   @db.Text
+  riskTags        String?   @db.VarChar(500)
+  status          ThemeAuditStatus @default(PENDING)
+  auditedBy       Int?      // 审核人userId
+  auditedAt       DateTime?
+  rejectReason    String?   @db.VarChar(500)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([tenantId])
+  @@index([status])
+  @@index([submittedBy])
+  @@map("theme_audits")
+}
+
+/// 主题审核状态枚举
+enum ThemeAuditStatus {
+  PENDING   // 待审核
+  APPROVED  // 已通过
+  REJECTED  // 已拒绝
+}
+
+/// 审计日志表
+model AuditLog {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int?      // null表示平台级操作
+  userId          Int
+  userRole        UserRole
+  action          String    @db.VarChar(100) // login/logout/create/update/delete等
+  module          String    @db.VarChar(50)  // user/course/booking/theme等
+  targetId        Int?      // 操作目标ID
+  targetType      String?   @db.VarChar(50)  // 操作目标类型
+  beforeData      String?   @db.Text         // 修改前数据JSON
+  afterData       String?   @db.Text         // 修改后数据JSON
+  ip              String?   @db.VarChar(50)
+  userAgent       String?   @db.VarChar(500)
+  remark          String?   @db.VarChar(500)
+  createdAt       DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([userId])
+  @@index([action])
+  @@index([module])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// 平台财务记录表
+model PlatformFinance {
+  id              Int       @id @default(autoincrement())
+  tenantId        Int?
+  type            String    @db.VarChar(50)  // subscription/commission/withdraw/refund
+  amount          Decimal   @db.Decimal(10, 2)
+  direction       String    @db.VarChar(10)  // in/out
+  relatedId       Int?      // 关联订单ID
+  relatedType     String?   @db.VarChar(50)  // 关联类型
+  description     String?   @db.VarChar(500)
+  status          Int       @default(1)      // 0待处理 1已完成 2已取消
+  processedAt     DateTime?
+  processedBy     Int?
+  createdAt       DateTime  @default(now())
+
+  @@index([tenantId])
+  @@index([type])
+  @@index([direction])
+  @@index([createdAt])
+  @@map("platform_finances")
+}
+
+/// 商户入驻申请表
+model TenantApplication {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(100)
+  contactName     String    @db.VarChar(50)
+  contactPhone    String    @db.VarChar(20)
+  email           String?   @db.VarChar(100)
+  address         String?   @db.VarChar(255)
+  businessLicense String?   @db.VarChar(500) // 营业执照图片
+  description     String?   @db.Text
+  inviteCode      String?   @db.VarChar(20)   // 填写的邀请码
+  invitedBy       String?   @db.VarChar(100)  // 邀请人（租户名）
+  planId          Int?      // 申请套餐
+  status          Int       @default(0)      // 0待审核 1通过 2拒绝
+  auditedBy       Int?
+  auditedAt       DateTime?
+  rejectReason    String?   @db.VarChar(500)
+  tenantId        Int?      // 审核通过后关联的租户ID
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([status])
+  @@map("tenant_applications")
+}
+
+model ScheduleNotificationTask {
+  id               Int       @id @default(autoincrement())
+  tenantId         Int
+  scheduleId       Int
+  changeLogId      Int?
+  bookingId        Int?
+  userId           Int
+  notificationType String    @db.VarChar(40)
+  channel          String    @default("IN_APP") @db.VarChar(20)
+  status           String    @default("PENDING") @db.VarChar(20)
+  payloadJson      String?   @db.Text
+  readAt           DateTime?
+  sentAt           DateTime?
+  errorMessage     String?   @db.VarChar(255)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  tenant           Tenant    @relation(fields: [tenantId], references: [id])
+  schedule         CourseSchedule @relation(fields: [scheduleId], references: [id])
+  changeLog        ScheduleChangeLog? @relation(fields: [changeLogId], references: [id])
+  booking          Booking?  @relation(fields: [bookingId], references: [id])
+  user             User      @relation(fields: [userId], references: [id])
+
+  @@index([tenantId])
+  @@index([scheduleId])
+  @@index([changeLogId])
+  @@index([bookingId])
+  @@index([userId])
+  @@index([status])
+  @@index([notificationType])
+  @@index([createdAt])
+  @@map("schedule_notification_tasks")
+}

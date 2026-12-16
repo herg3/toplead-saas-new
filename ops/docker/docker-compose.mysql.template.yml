@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: toplede-mysql
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+      MYSQL_ROOT_PASSWORD: change_me_root_password
+      MYSQL_DATABASE: toplede_prod
+      MYSQL_USER: toplede_user
+      MYSQL_PASSWORD: change_me_app_password
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --max_connections=300
+      - --innodb_buffer_pool_size=1024M
+      - --innodb_log_file_size=256M
+      - --slow_query_log=ON
+      - --long_query_time=1
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - /data/toplede/mysql/data:/var/lib/mysql
+      - /data/toplede/mysql/conf:/etc/mysql/conf.d
+      - /data/toplede/mysql/log:/var/log/mysql
