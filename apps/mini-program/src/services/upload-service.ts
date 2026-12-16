@@ -45,7 +45,6 @@ export const uploadImage = async (filePath: string): Promise<string> => {
 
 export const uploadTrainingImage = async (filePath: string): Promise<string> => {
   const origin = getApiOrigin()
-  const tenantId = String(uni.getStorageSync('tenantId') || '')
   const token = String(uni.getStorageSync('token') || '')
 
   return new Promise((resolve, reject) => {
@@ -58,7 +57,6 @@ export const uploadTrainingImage = async (filePath: string): Promise<string> => 
       },
       header: {
         Authorization: token ? `Bearer ${token}` : '',
-        'X-Tenant-Id': tenantId,
       },
       success: (res) => {
         try {

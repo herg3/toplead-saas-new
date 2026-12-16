@@ -40,16 +40,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     let tenantId: number | undefined;
 
     if (user.role !== 'PLATFORM') {
-      const tenantUser = await this.prisma.tenantUser.findFirst({
-        where: { userId: user.id },
-        orderBy: { createdAt: 'desc' },
+      // 手术 A：tenantId 只来自 JWT payload，并校验该用户确实绑定了这个租户
+      if (!payload.tenantId) {
+        throw new UnauthorizedException('登录态缺少租户，请重新登录');
+      }
+
+      const membership = await this.prisma.tenantUser.findUnique({
+        where: { tenantId_userId: { tenantId: payload.tenantId, userId: user.id } },
       });
 
-      if (!tenantUser) {
+      if (!membership) {
         throw new UnauthorizedException('用户未绑定租户');
       }
 
-      tenantId = tenantUser.tenantId;
+      tenantId = payload.tenantId;
     }
 
     return {

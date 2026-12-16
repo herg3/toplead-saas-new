@@ -12,6 +12,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
+import { TenantIsolationError } from '../../prisma/tenant.extension';
 
 interface ErrorResponse {
   code: number;
@@ -89,13 +90,18 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
 
     const prismaError = mapPrismaError(exception);
+    const tenantError = exception instanceof TenantIsolationError ? exception : null;
     const status =
-      prismaError?.status ??
-      (exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR);
+      tenantError
+        ? HttpStatus.FORBIDDEN
+        : prismaError?.status ??
+          (exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR);
 
     const message =
-      prismaError?.message ??
-      (exception instanceof HttpException ? exception.message : '服务器内部错误');
+      tenantError
+        ? '跨租户访问被拒绝'
+        : prismaError?.message ??
+          (exception instanceof HttpException ? exception.message : '服务器内部错误');
 
     const errorResponse: ErrorResponse = {
       code: status,

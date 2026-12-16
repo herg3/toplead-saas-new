@@ -11,6 +11,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { AllowPublicTenantQuery } from '../../common/decorators/allow-public-tenant-query.decorator';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ThemeService } from './theme.service';
 import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
@@ -29,6 +30,7 @@ export class ThemeController {
    * 不需要登录，通过租户ID获取
    */
   @Get('public')
+  @AllowPublicTenantQuery()
   @ApiOperation({ summary: '获取店铺主题(公开)' })
   async getPublicTheme(@Query('tenantId') tenantId: string) {
     return this.themeService.getPublicThemeConfig(parseRequiredTenantId(tenantId));

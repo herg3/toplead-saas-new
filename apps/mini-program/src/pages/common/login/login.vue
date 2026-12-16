@@ -178,7 +178,6 @@ const requestJson = async (url: string, method: 'GET' | 'POST', data?: any, extr
     data,
     header: {
       'Content-Type': 'application/json',
-      'X-Tenant-Id': String(uni.getStorageSync('tenantId') || ''),
       ...(extraHeader || {}),
     },
   })

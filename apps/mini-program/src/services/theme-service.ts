@@ -71,7 +71,6 @@ export async function getPublicTheme(tenantId: number): Promise<Theme | null> {
           showError: false,
           header: {
             Authorization: '',
-            'X-Tenant-Id': String(tenantId || ''),
           },
         },
       ),

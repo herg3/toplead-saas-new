@@ -171,7 +171,6 @@ const loadUserInfo = async () => {
 
 const uploadAvatarFile = async (filePath: string) => {
   const origin = getApiOrigin()
-  const tenantId = String(uni.getStorageSync('tenantId') || '')
   const token = String(uni.getStorageSync('token') || '')
 
   return await new Promise<string>((resolve, reject) => {
@@ -184,7 +183,6 @@ const uploadAvatarFile = async (filePath: string) => {
       },
       header: {
         Authorization: token ? `Bearer ${token}` : '',
-        'X-Tenant-Id': tenantId,
       },
       success: (res) => {
         try {

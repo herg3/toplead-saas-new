@@ -76,7 +76,7 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
-    return this.generateTokens(user);
+    return await this.generateTokens(user);
   }
 
   async register(dto: RegisterDto): Promise<TokenResponse> {
@@ -101,7 +101,7 @@ export class AuthService {
       },
     });
 
-    return this.generateTokens(user);
+    return await this.generateTokens(user);
   }
 
   async wechatLogin(dto: WechatLoginDto): Promise<TokenResponse> {
@@ -133,7 +133,7 @@ export class AuthService {
       });
     }
 
-    return this.generateTokens(user);
+    return await this.generateTokens(user);
   }
 
   async refreshToken(dto: RefreshTokenDto): Promise<TokenResponse> {
@@ -150,7 +150,7 @@ export class AuthService {
         throw new UnauthorizedException('用户不存在或已被禁用');
       }
 
-      return this.generateTokens(user);
+      return await this.generateTokens(user);
     } catch (error) {
       throw new UnauthorizedException('Token 已过期，请重新登录');
     }
@@ -220,7 +220,7 @@ export class AuthService {
       },
     });
 
-    return this.generateTokens(user);
+    return this.generateTokens(user, user.role === 'PLATFORM' ? undefined : dto.tenantId);
   }
 
   async getProfile(userId: number) {
@@ -301,11 +301,30 @@ export class AuthService {
     return { success: true };
   }
 
-  private generateTokens(user: any): TokenResponse {
+  private async resolveTenantIdForUser(user: any): Promise<number | undefined> {
+    if (user.role === 'PLATFORM') {
+      return undefined;
+    }
+
+    const tenantUser = await this.prisma.tenantUser.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return tenantUser?.tenantId;
+  }
+
+  private async generateTokens(user: any, tenantIdOverride?: number): Promise<TokenResponse> {
+    const tenantId =
+      user.role === 'PLATFORM'
+        ? undefined
+        : tenantIdOverride ?? (await this.resolveTenantIdForUser(user));
+
     const payload: JwtPayload = {
       sub: user.id,
       phone: user.phone,
       role: user.role,
+      tenantId,
     };
 
     const accessToken = this.jwtService.sign(payload);
