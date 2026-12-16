@@ -55,11 +55,16 @@ describe('BookingService', () => {
     safeAwardPointsByEvent: jest.fn(),
   } as any;
 
+  const entitlementService = {
+    applyInTransaction: jest.fn().mockResolvedValue(undefined),
+    apply: jest.fn().mockResolvedValue(undefined),
+  } as any;
+
   let service: BookingService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new BookingService(prisma, settingsService, scheduleNotificationService, trainingRecordService, couponService);
+    service = new BookingService(prisma, settingsService, scheduleNotificationService, trainingRecordService, couponService, entitlementService);
     prisma.courseSchedule.findFirst.mockResolvedValue({
       id: 10,
       tenantId: 1,
@@ -499,13 +504,16 @@ describe('BookingService', () => {
       where: { id: 30 },
       data: { status: 'NO_SHOW' },
     });
-    expect(txMemberCardUpdate).toHaveBeenCalledWith({
-      where: { id: 11 },
-      data: {
-        remainingTimes: 3,
-        status: 1,
-      },
-    });
+    expect(entitlementService.applyInTransaction).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        memberCardId: 11,
+        memberId: 7,
+        type: 'CONSUME',
+        deltaQty: -2,
+        idempotencyKey: 'booking-noshow:30',
+      }),
+    );
     expect(result).toEqual(
       expect.objectContaining({
         penaltyApplied: 2,

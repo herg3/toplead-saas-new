@@ -10,6 +10,8 @@ import { SettingsService } from '../settings/settings.service';
 import { ScheduleNotificationService } from '../schedule-notification/schedule-notification.service';
 import { TrainingRecordService } from '../training-record/training-record.service';
 import { CouponService } from '../coupon/coupon.service';
+import { EntitlementService } from '../entitlement/entitlement.service';
+import { LedgerType } from '@prisma/client';
 import {
   CancelBookingDto,
   CreateBookingDto,
@@ -40,6 +42,7 @@ export class BookingService {
     private readonly scheduleNotificationService: ScheduleNotificationService,
     private readonly trainingRecordService: TrainingRecordService,
     private readonly couponService: CouponService,
+    private readonly entitlementService: EntitlementService,
   ) {}
 
   async findAll(tenantId: number, query: QueryBookingDto) {
@@ -256,9 +259,17 @@ export class BookingService {
       });
 
       if (memberCard && memberCard.template.type === 'TIMES') {
-        await tx.memberCard.update({
-          where: { id: memberCard.id },
-          data: { remainingTimes: { decrement: 1 } },
+        await this.entitlementService.applyInTransaction(tx, {
+          tenantId,
+          memberCardId: memberCard.id,
+          memberId: userId,
+          type: LedgerType.CONSUME,
+          deltaQty: -1,
+          refType: 'BOOKING',
+          refId: newBooking.id,
+          idempotencyKey: `booking-consume:${newBooking.id}`,
+          operatorType: 'MEMBER',
+          remark: '预约扣次',
         });
       }
 
@@ -400,17 +411,17 @@ export class BookingService {
         booking.memberCard.template?.type === 'TIMES' &&
         booking.memberCard.remainingTimes !== null
       ) {
-        const nextRemainingTimes = Math.max(
-          0,
-          Number(booking.memberCard.remainingTimes) - penaltyTimes,
-        );
-
-        await tx.memberCard.update({
-          where: { id: booking.memberCard.id },
-          data: {
-            remainingTimes: nextRemainingTimes,
-            status: nextRemainingTimes > 0 ? booking.memberCard.status : 0,
-          },
+        await this.entitlementService.applyInTransaction(tx, {
+          tenantId,
+          memberCardId: booking.memberCard.id,
+          memberId: booking.userId,
+          type: LedgerType.CONSUME,
+          deltaQty: -penaltyTimes,
+          refType: 'BOOKING',
+          refId: bookingId,
+          idempotencyKey: `booking-noshow:${bookingId}`,
+          operatorType: 'SYSTEM',
+          remark: '未到场扣次',
         });
       }
 
@@ -536,9 +547,17 @@ export class BookingService {
       });
 
       if (booking.memberCard && booking.memberCard.template?.type === 'TIMES') {
-        await tx.memberCard.update({
-          where: { id: booking.memberCardId! },
-          data: { remainingTimes: { increment: 1 } },
+        await this.entitlementService.applyInTransaction(tx, {
+          tenantId: booking.tenantId ?? 0,
+          memberCardId: booking.memberCardId!,
+          memberId: booking.userId ?? 0,
+          type: LedgerType.ADJUST,
+          deltaQty: 1,
+          refType: 'BOOKING',
+          refId: bookingId,
+          idempotencyKey: `booking-cancel-restore:${bookingId}`,
+          operatorType: 'STAFF',
+          remark: '取消预约回补',
         });
       }
 
@@ -830,9 +849,17 @@ export class BookingService {
         });
 
         if (memberCard && memberCard.template?.type === 'TIMES') {
-          await tx.memberCard.update({
-            where: { id: memberCard.id },
-            data: { remainingTimes: { decrement: 1 } },
+          await this.entitlementService.applyInTransaction(tx, {
+            tenantId: candidate.tenantId,
+            memberCardId: memberCard.id,
+            memberId: candidate.userId,
+            type: LedgerType.CONSUME,
+            deltaQty: -1,
+            refType: 'BOOKING',
+            refId: candidate.id,
+            idempotencyKey: `booking-consume:${candidate.id}`,
+            operatorType: 'SYSTEM',
+            remark: '候补补位扣次',
           });
         }
 

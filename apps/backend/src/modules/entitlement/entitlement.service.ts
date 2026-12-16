@@ -30,71 +30,74 @@ export interface ApplyEntitlementInput {
 export class EntitlementService {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** 独立事务版本 */
   async apply(input: ApplyEntitlementInput) {
-    return this.prisma.$transaction(async (tx) => {
-      if (input.idempotencyKey) {
-        const existing = await tx.entitlementLedger.findUnique({
-          where: { idempotencyKey: input.idempotencyKey },
-        });
-        if (existing) {
-          return existing;
-        }
-      }
+    return this.prisma.$transaction((tx) => this.applyInTransaction(tx, input));
+  }
 
-      const card = await tx.memberCard.findFirst({
-        where: { id: input.memberCardId, tenantId: input.tenantId },
+  /** 已有事务内版本（供 booking 等调用方把自己的事务 tx 传进来，保证原子性） */
+  async applyInTransaction(tx: Prisma.TransactionClient, input: ApplyEntitlementInput) {
+    if (input.idempotencyKey) {
+      const existing = await tx.entitlementLedger.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
       });
-
-      if (!card) {
-        throw new NotFoundException('会员卡不存在');
+      if (existing) {
+        return existing;
       }
+    }
 
-      const deltaQty = input.deltaQty ?? 0;
-      const deltaBalance = new Prisma.Decimal(input.deltaBalance ?? 0);
+    const card = await tx.memberCard.findFirst({
+      where: { id: input.memberCardId, tenantId: input.tenantId },
+    });
 
-      const nextQty = card.remainingTimes === null ? null : card.remainingTimes + deltaQty;
-      if (nextQty !== null && nextQty < 0) {
-        throw new BadRequestException('会员卡剩余次数不足');
-      }
+    if (!card) {
+      throw new NotFoundException('会员卡不存在');
+    }
 
-      const hasBalance =
-        card.remainingBalance !== null || !deltaBalance.isZero();
-      const currentBalance =
-        card.remainingBalance === null
-          ? new Prisma.Decimal(0)
-          : new Prisma.Decimal(card.remainingBalance);
-      const nextBalance = currentBalance.plus(deltaBalance);
-      if (hasBalance && nextBalance.lt(0)) {
-        throw new BadRequestException('会员卡余额不足');
-      }
+    const deltaQty = input.deltaQty ?? 0;
+    const deltaBalance = new Prisma.Decimal(input.deltaBalance ?? 0);
 
-      await tx.memberCard.update({
-        where: { id: card.id },
-        data: {
-          ...(nextQty !== null ? { remainingTimes: nextQty } : {}),
-          ...(hasBalance ? { remainingBalance: nextBalance } : {}),
-        },
-      });
+    const nextQty = card.remainingTimes === null ? null : card.remainingTimes + deltaQty;
+    if (nextQty !== null && nextQty < 0) {
+      throw new BadRequestException('会员卡剩余次数不足');
+    }
 
-      return tx.entitlementLedger.create({
-        data: {
-          tenantId: input.tenantId,
-          storeId: card.storeId ?? null,
-          memberCardId: card.id,
-          memberId: input.memberId,
-          type: input.type,
-          deltaQty: deltaQty === 0 ? null : deltaQty,
-          deltaBalance: deltaBalance.isZero() ? null : deltaBalance,
-          balanceQtyAfter: nextQty,
-          balanceAmountAfter: hasBalance ? nextBalance : null,
-          refType: input.refType,
-          refId: input.refId,
-          idempotencyKey: input.idempotencyKey,
-          operatorType: input.operatorType,
-          operatorId: input.operatorId,
-          remark: input.remark,
-        },
-      });
+    const hasBalance = card.remainingBalance !== null || !deltaBalance.isZero();
+    const currentBalance =
+      card.remainingBalance === null
+        ? new Prisma.Decimal(0)
+        : new Prisma.Decimal(card.remainingBalance);
+    const nextBalance = currentBalance.plus(deltaBalance);
+    if (hasBalance && nextBalance.lt(0)) {
+      throw new BadRequestException('会员卡余额不足');
+    }
+
+    await tx.memberCard.update({
+      where: { id: card.id },
+      data: {
+        ...(nextQty !== null ? { remainingTimes: nextQty } : {}),
+        ...(hasBalance ? { remainingBalance: nextBalance } : {}),
+      },
+    });
+
+    return tx.entitlementLedger.create({
+      data: {
+        tenantId: input.tenantId,
+        storeId: card.storeId ?? null,
+        memberCardId: card.id,
+        memberId: input.memberId,
+        type: input.type,
+        deltaQty: deltaQty === 0 ? null : deltaQty,
+        deltaBalance: deltaBalance.isZero() ? null : deltaBalance,
+        balanceQtyAfter: nextQty,
+        balanceAmountAfter: hasBalance ? nextBalance : null,
+        refType: input.refType,
+        refId: input.refId,
+        idempotencyKey: input.idempotencyKey,
+        operatorType: input.operatorType,
+        operatorId: input.operatorId,
+        remark: input.remark,
+      },
     });
   }
 }
