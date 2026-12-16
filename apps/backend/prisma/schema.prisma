@@ -115,7 +115,36 @@ model Tenant {
 
   @@index([status])
   @@map("tenants")
+  stores        Store[]
+
 }
+
+/// 门店（租户=品牌，下含多门店；门店是计费单位与排课场地单位 —— 手术 B）
+model Store {
+  id            Int      @id @default(autoincrement())
+  tenantId      Int
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  name          String   @db.VarChar(100)
+  code          String   @db.VarChar(30)
+  address       String?  @db.VarChar(255)
+  phone         String?  @db.VarChar(20)
+  businessHours String?  @db.VarChar(100)
+  inviteCode    String?  @unique @db.VarChar(20)
+  status        Int      @default(1)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  tenantUsers   TenantUser[]
+  coaches       Coach[]
+  schedules     CourseSchedule[]
+  bookings      Booking[]
+  memberCards   MemberCard[]
+
+  @@unique([tenantId, code])
+  @@index([tenantId, status])
+  @@map("stores")
+}
+
 
 /// 租户用户关联表
 model TenantUser {
@@ -128,10 +157,13 @@ model TenantUser {
   tenant    Tenant   @relation(fields: [tenantId], references: [id])
   user      User     @relation(fields: [userId], references: [id])
 
+  storeId   Int?
+  store     Store? @relation(fields: [storeId], references: [id])
   @@unique([tenantId, userId])
   @@index([tenantId])
   @@index([userId])
   @@map("tenant_users")
+  @@index([storeId])
 }
 
 /// 租户主题配置
@@ -279,9 +311,12 @@ model Coach {
   trainingPlans TrainingPlan[]
   trainingPlanTemplates TrainingPlanTemplate[]
 
+  storeId   Int?
+  store     Store? @relation(fields: [storeId], references: [id])
   @@index([tenantId])
   @@index([userId])
   @@map("coaches")
+  @@index([storeId])
 }
 
 /// 教练简介审核记录表
@@ -577,6 +612,8 @@ model CourseSchedule {
   coachScheduleChangeRequests CoachScheduleChangeRequest[]
   trainingRecords TrainingRecord[]
 
+  storeId   Int?
+  store     Store? @relation(fields: [storeId], references: [id])
   @@index([tenantId])
   @@index([courseId])
   @@index([coachId])
@@ -585,6 +622,7 @@ model CourseSchedule {
   @@index([startTime])
   @@index([status])
   @@map("course_schedules")
+  @@index([storeId])
 }
 
 model ScheduleChangeLog {
@@ -687,6 +725,8 @@ model MemberCard {
   bookings        Booking[]
   coachEarnings   CoachEarning[]
 
+  storeId   Int?
+  store     Store? @relation(fields: [storeId], references: [id])
   @@index([tenantId])
   @@index([userId])
   @@index([salesCoachId])
@@ -695,6 +735,7 @@ model MemberCard {
   @@index([soldAt])
   @@index([cardNo])
   @@map("member_cards")
+  @@index([storeId])
 }
 
 model CoachCardSaleLink {
@@ -966,6 +1007,8 @@ model Booking {
   notificationTasks ScheduleNotificationTask[]
   trainingRecord  TrainingRecord?
 
+  storeId   Int?
+  store     Store? @relation(fields: [storeId], references: [id])
   @@index([tenantId])
   @@index([userId])
   @@index([scheduleId])
@@ -974,6 +1017,7 @@ model Booking {
   @@index([verifyCode])
   @@index([status])
   @@map("bookings")
+  @@index([storeId])
 }
 
 /// 预约状态枚举
