@@ -15,6 +15,7 @@ import {
   ParseIntPipe,
   UseGuards,
 } from '@nestjs/common';
+import { AllowPublicTenantQuery } from '../../common/decorators/allow-public-tenant-query.decorator';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { CourseService } from './course.service';
 import {
@@ -51,6 +52,7 @@ export class CourseController {
   // ==================== 公开接口(小程序用) ====================
 
   @Get('public/schedule')
+  @AllowPublicTenantQuery()
   @ApiOperation({ summary: '获取课程排期(公开)' })
   async getPublicSchedules(
     @Query('tenantId') tenantId: string,
@@ -89,6 +91,7 @@ export class CourseController {
   }
 
   @Get('public/schedule/:id')
+  @AllowPublicTenantQuery()
   @ApiOperation({ summary: '获取单个排课详情(公开)' })
   async getPublicScheduleById(
     @Param('id') id: string,

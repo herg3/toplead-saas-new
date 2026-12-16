@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
+import { AllowPublicTenantQuery } from '../../common/decorators/allow-public-tenant-query.decorator';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { TenantId } from '../../common/decorators/tenant.decorator';
@@ -19,12 +20,14 @@ export class ActivityPublicController {
   constructor(private readonly activityService: ActivityService) {}
 
   @Get()
+  @AllowPublicTenantQuery()
   @ApiOperation({ summary: 'Get public activities by tenant' })
   findPublicList(@Query('tenantId') tenantId?: string) {
     return this.activityService.findPublicList(Number(tenantId || '0'));
   }
 
   @Get(':id')
+  @AllowPublicTenantQuery()
   @ApiOperation({ summary: 'Get public activity detail by tenant' })
   findPublicDetail(@Param('id', ParseIntPipe) id: number, @Query('tenantId') tenantId?: string) {
     return this.activityService.findPublicDetail(Number(tenantId || '0'), id);
