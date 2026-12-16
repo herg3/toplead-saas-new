@@ -12,6 +12,7 @@ import { TrainingRecordService } from '../training-record/training-record.servic
 import { CouponService } from '../coupon/coupon.service';
 import { EntitlementService } from '../entitlement/entitlement.service';
 import { LedgerType } from '@prisma/client';
+import { CARD_REASON_MESSAGES, canUseCard } from '../entitlement/can-use-card';
 import {
   CancelBookingDto,
   CreateBookingDto,
@@ -199,16 +200,21 @@ export class BookingService {
         throw new BadRequestException('会员卡不存在或已失效');
       }
 
-      if (
-        memberCard.template.type === 'TIMES' &&
-        memberCard.remainingTimes !== null &&
-        memberCard.remainingTimes <= 0
-      ) {
-        throw new BadRequestException('会员卡次数已用完');
-      }
+      const cardVerdict = canUseCard(
+        {
+          status: memberCard.status,
+          remainingTimes: memberCard.remainingTimes,
+          remainingBalance: memberCard.remainingBalance,
+          expiredAt: memberCard.expiredAt,
+          frozenUntil: memberCard.frozenUntil,
+          boundCoachId: memberCard.boundCoachId,
+        },
+        { type: memberCard.template.type },
+        { at: new Date() },
+      );
 
-      if (memberCard.expiredAt && memberCard.expiredAt < new Date()) {
-        throw new BadRequestException('会员卡已过期');
+      if (!cardVerdict.ok) {
+        throw new BadRequestException(CARD_REASON_MESSAGES[cardVerdict.reason]);
       }
     }
 
