@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小程序 · 选门店 UI 设计稿 v4（布局与结构为主）</title>
+<style>
+  /* =====================================================================
+     v4：颜色不主张——整份稿以灰阶呈现层级；强调色一律写成 var(--accent)
+     （实现时取 themeConfig.primaryColor / secondaryColor，后台装修可改）
+     ===================================================================== */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #e9e9e7; color: #14140f;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .doc-head { max-width: 1380px; margin: 0 auto; padding: 40px 44px 6px; }
+  .doc-head .eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #77756c; }
+  .doc-head h1 { margin: 10px 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .doc-head p { margin: 0; color: #56544c; font-size: 13.5px; line-height: 1.75; max-width: 920px; }
+
+  .scheme { max-width: 1380px; margin: 0 auto; padding: 30px 44px 0; }
+  .scheme h2 { font-size: 17px; margin: 0 0 2px; }
+  .scheme .desc { font-size: 13px; color: #56544c; margin: 2px 0 20px; line-height: 1.7; max-width: 920px; }
+  .frames { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .frame-col { width: 391px; }
+  .frame-col .cap { font-size: 12px; color: #6c6a60; margin: 0 0 10px 2px; }
+  .frame-col .cap b { color: #14140f; font-weight: 600; }
+  .device { width: 391px; height: 828px; border-radius: 46px; padding: 8px; background: #141414;
+    box-shadow: 0 30px 60px -18px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.18); }
+  .screen { width: 375px; height: 812px; border-radius: 38px; overflow: hidden; position: relative; }
+
+  /* ---------- 灰阶 token（仅用于本稿展示；实现走 theme 变量） ---------- */
+  .mock {
+    --bg: #f6f5f1;
+    --surface: #ffffff;
+    --surface-low: #efede7;
+    --surface-high: #e6e3da;
+    --ink: #1c1b17;
+    --ink-2: #55534a;
+    --ink-3: #8b887d;
+    --line: rgba(28, 27, 23, .10);
+    --line-strong: rgba(28, 27, 23, .22);
+    --accent: #6f6a55;        /* ← 占位：= themeConfig.primaryColor/secondary */
+    --accent-soft: rgba(111, 106, 85, .12);
+    --on-accent: #fbfaf6;
+    --shadow: 0 8px 26px rgba(28, 27, 23, .10);
+    background: var(--bg); color: var(--ink);
+  }
+  .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ic--sm { width: 14px; height: 14px; }
+  .ic--xs { width: 12px; height: 12px; }
+  .sbar { height: 44px; padding: 0 24px 5px; display: flex; align-items: flex-end; justify-content: space-between; font-size: 12px; font-weight: 600; }
+
+  /* ---------- ① 导航（复用首页 glass-nav 结构） ---------- */
+  .gnav { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    background: var(--bg); border-bottom: 1px solid var(--line); position: relative; }
+  .gnav__back { width: 32px; height: 32px; border-radius: 50%; background: var(--surface-low);
+    display: flex; align-items: center; justify-content: center; }
+  .gnav__title { font-size: 16px; font-weight: 650; }
+  .gnav__right { margin-left: auto; color: var(--ink-2); display: flex; align-items: center; gap: 4px; font-size: 13px; }
+  .gnav__capsule { width: 68px; height: 28px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-low); }
+
+  /* ---------- ② 品牌头 ---------- */
+  .phead { display: flex; align-items: center; gap: 12px; padding: 14px 16px 4px; }
+  .phead__logo { width: 48px; height: 48px; border-radius: 14px; background: var(--surface-high);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; flex: none;
+    border: 1px solid var(--line); }
+  .phead__name { font-size: 18px; font-weight: 750; letter-spacing: -.01em; }
+  .phead__sub { margin-top: 3px; font-size: 12px; color: var(--ink-3); }
+  .phead__switch { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--accent);
+    display: flex; align-items: center; gap: 2px; padding: 6px 0 6px 10px; }
+
+  /* ---------- ③ 搜索 / 筛选条 ---------- */
+  .searchbar { display: flex; gap: 8px; padding: 12px 16px 0; }
+  .searchbar__field { flex: 1; height: 40px; border-radius: 12px; background: var(--surface-low);
+    border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    font-size: 13px; color: var(--ink-3); }
+  .searchbar__scan { width: 40px; height: 40px; border-radius: 12px; background: var(--surface-low);
+    border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+
+  .sechead { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 18px 8px; }
+  .sechead__title { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); }
+  .sechead__more { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 3px; }
+
+  /* ---------- ④ 门店卡（布局核心） ---------- */
+  .scard { display: flex; gap: 12px; margin: 0 16px 10px; padding: 10px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 18px; align-items: stretch; }
+  .scard__cover { width: 78px; border-radius: 12px; flex: none; overflow: hidden; position: relative;
+    background: linear-gradient(140deg, #d9d5c8 0%, #b3ac95 52%, #6e6a58 100%);
+    display: flex; align-items: center; justify-content: center; }
+  .scard__cover-mark { font-size: 22px; font-weight: 800; color: rgba(255,255,255,.9); }
+  .scard__open { position: absolute; left: 6px; top: 6px; font-size: 9.5px; font-weight: 700; letter-spacing: .03em;
+    padding: 2px 5px; border-radius: 6px; background: rgba(255,255,255,.92); color: #2a6a2f; }
+  .scard__open--off { color: #8a4b1d; }
+  .scard__main { flex: 1; min-width: 0; padding: 2px 0; }
+  .scard__name { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft);
+    color: var(--accent); flex: none; }
+  .tag--quiet { background: var(--surface-low); color: var(--ink-3); }
+  .scard__meta { margin-top: 5px; font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scard__meta .sub { color: var(--ink-3); }
+  .scard__tags { margin-top: 6px; display: flex; gap: 6px; }
+  .scard__pick { width: 24px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .pick { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: center; color: transparent; }
+  .scard--on { border-color: var(--accent); box-shadow: var(--shadow); }
+  .scard--on .pick { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  /* ---------- ⑤ 底部操作区 ---------- */
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 28px; background: var(--bg);
+    border-top: 1px solid var(--line); }
+  .dock__note { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-3); margin: 0 2px 10px; }
+  .btn { height: 52px; border-radius: 26px; background: var(--accent); color: var(--on-accent);
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15.5px; font-weight: 700;
+    box-shadow: var(--shadow); }
+  .btn--ghost { background: var(--surface-low); color: var(--ink); box-shadow: none; border: 1px solid var(--line); }
+
+  /* ---------- 首页（切换） ---------- */
+  .home-gl { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
+  .home-gl__pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
+    font-size: 13.5px; font-weight: 650; }
+  .home-gl__pill .ic { color: var(--accent); }
+  .home-hero { margin: 12px 16px 0; height: 150px; border-radius: 20px; background: var(--surface-high);
+    border: 1px solid var(--line); padding: 16px; position: relative; overflow: hidden; }
+  .home-hero .l1 { font-size: 11px; letter-spacing: .16em; color: var(--ink-3); text-transform: uppercase; }
+  .home-hero .l2 { margin-top: 8px; font-size: 19px; font-weight: 750; }
+  .home-hero .l3 { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
+  .home-hero .glow { position: absolute; right: -40px; top: -50px; width: 170px; height: 170px; border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-soft), rgba(0,0,0,0) 70%); }
+  .hline { margin: 12px 16px 0; height: 12px; border-radius: 6px; background: var(--surface-low); }
+  .hline--s { width: 55%; }
+
+  .mask { position: absolute; inset: 0; background: rgba(0,0,0,.48); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg);
+    border-radius: 24px 24px 0 0; padding: 8px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.28); }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 10px; }
+  .sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 8px; }
+  .sheet__title { font-size: 17px; font-weight: 750; }
+  .sheet__close { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-low);
+    display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+  .sheet .scard { padding: 9px 10px; margin: 0 14px 8px; border-radius: 16px; }
+  .sheet .scard__cover { width: 60px; border-radius: 11px; }
+  .sheet__foot { padding: 6px 16px 24px; }
+
+  /* ---------- 状态小样 ---------- */
+  .states { display: flex; gap: 20px; flex-wrap: wrap; padding: 26px 44px 0; max-width: 1380px; margin: 0 auto; }
+  .st { width: 300px; background: #fff; border-radius: 16px; border: 1px solid #d9d7cf; padding: 14px 16px; }
+  .st h4 { margin: 0 0 8px; font-size: 13px; }
+  .st p { margin: 0; font-size: 12px; color: #66645c; line-height: 1.7; }
+  .sk { height: 84px; border-radius: 14px; background: #efede7; margin-bottom: 8px; position: relative; overflow: hidden; }
+  .sk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); }
+  .sk-line { height: 10px; border-radius: 5px; background: #efede7; margin: 6px 0; }
+
+  /* ---------- 规格表 ---------- */
+  .spec { max-width: 1380px; margin: 0 auto; padding: 34px 44px 64px; }
+  .spec h3 { font-size: 15px; margin: 26px 0 10px; }
+  .spec table { border-collapse: collapse; width: 100%; max-width: 1080px; font-size: 12.5px; }
+  .spec th, .spec td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #d6d4cc; vertical-align: top; }
+  .spec th { font-weight: 600; color: #14140f; white-space: nowrap; }
+  .spec td { color: #4f4d45; line-height: 1.65; }
+  .spec code { background: #e2e0d9; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  .spec ul { font-size: 13px; color: #4f4d45; line-height: 1.8; max-width: 1000px; }
+  .spec p { font-size: 13px; color: #4f4d45; line-height: 1.75; max-width: 1000px; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M4 12h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-4-3M7 4l4 3M17 20V4M17 4l4 3M17 20l-4-3"/></symbol>
+</svg>
+
+<div class="doc-head">
+  <div class="eyebrow">Surgery B · MiniProgram · Store Select · v4</div>
+  <h1>选门店 · UI 设计稿 v4 —— 布局与结构为主</h1>
+  <p>
+    前几版吃了「配色优先」的亏——颜色是后台装修可改的（<code>themeConfig</code>），不是设计要解决的问题。
+    这一版全部用<b>灰阶</b>呈现，只画<b>布局、区块、层级、组件形态、状态</b>；强调色统一写成 <code>var(--accent)</code>（实现 = <code>primaryColor</code>），不主张任何固定色值。
+    布局与现有 <code>pages\user\home</code> / <code>pages\tenant-select</code> 的组件密度对齐（RemoteImage 封面、AppIcon、glass-nav、ThemeButton）。
+  </p>
+</div>
+
+<!-- ============= 屏 1：选门店（主屏） ============= -->
+<section class="scheme">
+  <h2>① 选门店 —— 页面骨架（自上而下 5 个区块）</h2>
+  <p class="desc">导航（返回/标题/扫码）→ 品牌头（logo + 品牌名 + 门店数 + 切换品牌）→ 搜索/扫码条 → 列表（带封面图的门店卡：封面 + 状态徽标 + 名称 + 徽标 + 地址/距离 + 营业时间 + 标签 + 右侧选择指示）→ 底部 dock（说明 + 主 CTA）。</p>
+  <div class="frames">
+    <div class="frame-col">
+      <p class="cap"><b>选门店</b> · 375 × 812</p>
+      <div class="device">
+        <div class="screen mock">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <!-- ① 导航 -->
+          <div class="gnav">
+            <div class="gnav__back"><svg class="ic"><use href="#i-back"/></svg></div>
+            <div class="gnav__title">选择门店</div>
+            <div class="gnav__right"><svg class="ic ic--sm"><use href="#i-scan"/></svg> 扫码</div>
+          </div>
+
+          <!-- ② 品牌头 -->
+          <div class="phead">
+            <div class="phead__logo">星</div>
+            <div>
+              <div class="phead__name">星辰健身</div>
+              <div class="phead__sub">3 家门店 · 西安</div>
+            </div>
+            <div class="phead__switch">切换品牌 <svg class="ic ic--xs"><use href="#i-chev"/></svg></div>
+          </div>
+
+          <!-- ③ 搜索 -->
+          <div class="searchbar">
+            <div class="searchbar__field"><svg class="ic ic--sm"><use href="#i-search"/></svg> 搜索门店名称 / 地址</div>
+            <div class="searchbar__scan"><svg class="ic"><use href="#i-scan"/></svg></div>
+          </div>
+
+          <!-- ④ 列表 -->
+          <div class="sechead">
+            <span class="sechead__title">全部门店 · 3</span>
+            <span class="sechead__more"><svg class="ic ic--xs"><use href="#i-sort"/></svg> 距离优先</span>
+          </div>
+
+          <div class="scard scard--on">
+            <div class="scard__cover">
+              <span class="scard__cover-mark">星</span>
+              <span class="scard__open">营业中</span>
+            </div>
+            <div class="scard__main">
+              <div class="scard__name">高新店 <span class="tag">最近</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 <span class="sub">· 1.2km</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 22:00</div>
+              <div class="scard__tags"><span class="tag tag--quiet">团课</span><span class="tag tag--quiet">私教</span></div>
+            </div>
+            <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+          </div>
+
+          <div class="scard">
+            <div class="scard__cover">
+              <span class="scard__cover-mark">曲</span>
+              <span class="scard__open">营业中</span>
+            </div>
+            <div class="scard__main">
+              <div class="scard__name">曲江店</div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 <span class="sub">· 4.6km</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 09:00 – 22:00</div>
+              <div class="scard__tags"><span class="tag tag--quiet">团课</span><span class="tag tag--quiet">私教</span></div>
+            </div>
+            <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+          </div>
+
+          <div class="scard">
+            <div class="scard__cover">
+              <span class="scard__cover-mark">经</span>
+              <span class="scard__open scard__open--off">已打烊</span>
+            </div>
+            <div class="scard__main">
+              <div class="scard__name">经开店 <span class="tag tag--quiet">上次来过</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 <span class="sub">· 6.1km</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 21:30</div>
+              <div class="scard__tags"><span class="tag tag--quiet">团课</span></div>
+            </div>
+            <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+          </div>
+
+          <!-- ⑤ 底部 dock -->
+          <div class="dock">
+            <div class="dock__note"><svg class="ic ic--xs"><use href="#i-pin"/></svg> 已选：高新店（最近）· 进入后可在首页切换</div>
+            <div class="btn">进入 高新店</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============= 屏 2：首页 · 切换 ============= -->
+    <div class="frame-col">
+      <p class="cap"><b>首页 · 切换门店</b> · 顶栏胶囊 → 底部 sheet</p>
+      <div class="device">
+        <div class="screen mock">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="gnav">
+            <div class="gnav__back"><svg class="ic"><use href="#i-pin"/></svg></div>
+            <div class="gnav__title">星辰健身 · 高新店</div>
+            <div class="gnav__right"><div class="gnav__capsule" style="margin-left:auto"></div></div>
+          </div>
+
+          <div class="home-gl">
+            <span class="home-gl__pill"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 高新店 <svg class="ic ic--xs"><use href="#i-chev"/></svg></span>
+          </div>
+          <div class="home-hero">
+            <div class="glow"></div>
+            <div class="l1">TODAY</div>
+            <div class="l2">星辰健身 · 高新店</div>
+            <div class="l3">高新区科技路 12 号 · 营业至 22:00</div>
+          </div>
+          <div class="hline"></div>
+          <div class="hline"></div>
+          <div class="hline hline--s"></div>
+
+          <div class="mask"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="sheet__head">
+              <span class="sheet__title">切换门店</span>
+              <div class="sheet__close"><svg class="ic ic--sm"><use href="#i-close"/></svg></div>
+            </div>
+
+            <div class="scard scard--on">
+              <div class="scard__cover"><span class="scard__cover-mark">星</span></div>
+              <div class="scard__main">
+                <div class="scard__name">高新店 <span class="tag">当前</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 <span class="sub">· 1.2km</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 22:00</div>
+              </div>
+              <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+            </div>
+
+            <div class="scard">
+              <div class="scard__cover"><span class="scard__cover-mark">曲</span></div>
+              <div class="scard__main">
+                <div class="scard__name">曲江店</div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 <span class="sub">· 4.6km</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 09:00 – 22:00</div>
+              </div>
+              <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+            </div>
+
+            <div class="scard">
+              <div class="scard__cover"><span class="scard__cover-mark">经</span></div>
+              <div class="scard__main">
+                <div class="scard__name">经开店</div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 <span class="sub">· 6.1km</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 21:30</div>
+              </div>
+              <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+            </div>
+
+            <div class="sheet__foot">
+              <div class="btn">切换到 曲江店</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============= 状态 ============= -->
+<section class="scheme">
+  <h2>② 状态设计</h2>
+  <p class="desc">四个状态都基于同一个骨架（导航 + 品牌头 + 列表区），只有列表区换内容，避免页面跳动。</p>
+  <div class="states">
+    <div class="st">
+      <h4>加载中（骨架）</h4>
+      <div class="sk"></div><div class="sk"></div>
+      <div class="sk-line" style="width:40%"></div>
+      <p>3 个骨架卡（同门店卡尺寸），底部 CTA 置灰不可点。</p>
+    </div>
+    <div class="st">
+      <h4>加载失败</h4>
+      <div style="height:84px;border-radius:14px;border:1px dashed #d0cdc3;display:flex;align-items:center;justify-content:center;font-size:12px;color:#77756c;margin-bottom:8px">门店加载失败</div>
+      <div class="btn btn--ghost" style="height:36px;border-radius:18px;font-size:13px">重新加载</div>
+      <p>失败文案 + 一个按钮；不整页白屏。</p>
+    </div>
+    <div class="st">
+      <h4>空（该品牌暂无营业门店）</h4>
+      <div style="height:84px;border-radius:14px;background:#f4f2ec;display:flex;align-items:center;justify-content:center;font-size:12px;color:#77756c;margin-bottom:8px">星辰健身 暂无营业中的门店</div>
+      <div class="btn btn--ghost" style="height:36px;border-radius:18px;font-size:13px">返回选择其他品牌</div>
+      <p>保留品牌头；给「返回」出口。</p>
+    </div>
+    <div class="st">
+      <h4>单店 / 扫码（直进）</h4>
+      <p>该品牌只有 1 家营业门店：跳过本页，tenant-select 点品牌直接进首页；扫门店码：跳过品牌+选店两层，直接以 storeId 进首页并 toast「已进入 高新店」。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============= 规格 ============= -->
+<div class="spec">
+  <h3>布局规格（375 宽基准；小程序实现可 ×2 转 rpx）</h3>
+  <table>
+    <tr><th>区块</th><th>尺寸 / 间距</th><th>内容与层级</th><th>复用现有组件</th></tr>
+    <tr><td>状态栏</td><td>44</td><td>系统</td><td>—</td></tr>
+    <tr><td>导航</td><td>44 高；padding 0 16</td><td>左：32 圆形返回（back 图标）；中：标题 16/650；右：扫码图标 + 「扫码」</td><td>glass-nav 结构、AppIcon <code>back / scan</code></td></tr>
+    <tr><td>品牌头</td><td>padding 14 16 4；logo 48、圆角 14；gap 12</td><td>logo 字 · 品牌名 18/750 · 副行 12 门店数/城市 · 右「切换品牌 ›」12.5/600（强调色）</td><td>—</td></tr>
+    <tr><td>搜索条</td><td>padding 12 16 0；输入 40 高、圆角 12；扫码钮 40</td><td>放大镜 + 占位「搜索门店名称 / 地址」；右侧扫码按钮</td><td>AppIcon <code>search / scan</code></td></tr>
+    <tr><td>列表头</td><td>padding 16 18 8</td><td>左「全部门店 · 3」13/700 字距 .06em；右「距离优先」12 带 sort 图标</td><td>—</td></tr>
+    <tr><td>门店卡</td><td>左右 16、间距 10；卡片 padding 10、圆角 18；封面 78 宽（方）圆角 12；封面角标 9.5</td><td>①封面图（RemoteImage + fallback store-default）+ 营业中/已打烊角标 ②名称 15.5/700 + 徽标 ③地址行：pin 14 + 地址 12.5 + 「· 距离」弱化 ④营业时间行：clock 14 + 12.5 ⑤标签行：团课/私教 10/700 ⑥右侧 24 栏选择圆点 22 直径（选中实心 + 勾）</td><td>RemoteImage、AppIcon <code>location / clock / check</code>；选中态描边用 <code>primaryTextColor</code></td></tr>
+    <tr><td>底部 dock</td><td>padding 12 16 28（含安全区）；说明行 11.5；按钮 52 高、圆角 26</td><td>说明行（已选门店 + 提示）→ 主 CTA「进入 高新店」；按钮颜色 = ThemeButton 主色渐变</td><td>ThemeButton</td></tr>
+    <tr><td>切换 sheet</td><td>圆角 24 上；handle 40×4；头 padding 0 18 8（标题 17/750 + 关闭 28 圆）；卡片左右 14、封面 60</td><td>标题「切换门店」+ 关闭；当前店带「当前」徽标；底部按钮「切换到 XX店」</td><td>—</td></tr>
+    <tr><td>首页顶栏胶囊</td><td>pill 高 36、圆角 999、padding 8 12</td><td>pin 图标 + 当前门店名 + 下箭头；点开 = 上面的 sheet</td><td>AppIcon <code>location / chevron-right</code>（旋转 90°）</td></tr>
+  </table>
+
+  <h3>与现有页面的关系（布局层）</h3>
+  <ul>
+    <li><b>tenant-select（已知）</b>：保留现有结构（搜索 / 精选推荐 / 附近商家 / 合作伙伴 banner）。改动只有一处：点品牌卡片后 —— 多门店进新建的 <code>store-select</code> 页，单门店直接进 home。</li>
+    <li><b>home（已知）</b>：保留 glass-nav / hero / membership / grid / 今日课程；新增：glass-nav 左侧品牌名换成「品牌 · 当前门店」或在 hero 上方加一行「门店胶囊」（<code>location</code> 图标 + 门店名 + 下箭头），点开 sheet 切换。</li>
+    <li><b>store-select（新页）</b>：按上表骨架实现，列表数据来自会员端公开接口（品牌 → 营业中门店：name、address、businessHours、status；距离一期不做，接口返回时有则显示）。</li>
+    <li><b>营业状态角标</b>：按门店 <code>businessHours</code> 与当前时间判断「营业中 / 已打烊」（一期文本解析，前端判定）；无数据时不显示角标。</li>
+  </ul>
+
+  <h3>数据字段映射（store 表现有字段）</h3>
+  <table>
+    <tr><th>卡片元素</th><th>store 字段</th><th>说明</th></tr>
+    <tr><td>封面图</td><td>—（暂用占位）</td><td>store 暂无封面字段：一期用 RemoteImage fallback（store-default.png）或首字占位</td></tr>
+    <tr><td>门店名</td><td>name</td><td>必填</td></tr>
+    <tr><td>地址</td><td>address</td><td>可空 → 隐藏整行</td></tr>
+    <tr><td>营业时间</td><td>businessHours</td><td>可空 → 隐藏整行</td></tr>
+    <tr><td>营业中 / 已打烊</td><td>businessHours + status</td><td>status=0 直接打烊；否则按时间判断</td></tr>
+    <tr><td>标签（团课/私教）</td><td>—（暂缺）</td><td>一期不显示，留位；后续可加 store.tags</td></tr>
+    <tr><td>距离</td><td>—（暂缺，需经纬度）</td><td>一期不显示；接口返回再显示</td></tr>
+  </table>
+
+  <p>确认这版布局后，我按这份规格改 mini-program：新建 <code>pages\store-select\index.vue</code>（骨架 + 卡片 + dock + 四状态）、改 <code>tenant-select</code> 的跳转、改 <code>home</code> 的胶囊 + 切换 sheet，并在后端补会员端公开的门店列表接口。</p>
+</div>
+
+</body>
+</html>
