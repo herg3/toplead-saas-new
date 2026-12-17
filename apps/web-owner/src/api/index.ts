@@ -1097,3 +1097,24 @@ export const bookingSettingsApi = {
   },
 }
 
+
+// ============= 门店 =============
+export interface StoreItem {
+  id: number
+  tenantId: number
+  name: string
+  code: string
+  address?: string | null
+  phone?: string | null
+  businessHours?: string | null
+  status: number
+}
+
+export const storeApi = {
+  list(): Promise<StoreItem[]> {
+    return http.get('/stores')
+  },
+  detail(id: number): Promise<StoreItem> {
+    return http.get(`/stores/${id}`)
+  },
+}

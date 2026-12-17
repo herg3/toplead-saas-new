@@ -67,6 +67,18 @@
         </div>
         
         <div class="header-right">
+          <!-- 门店切换 -->
+          <el-select
+            v-if="storeList.length > 0"
+            v-model="currentStoreId"
+            size="small"
+            class="store-select"
+            placeholder="选择门店"
+            @change="handleStoreChange"
+          >
+            <el-option v-for="s in storeList" :key="s.id" :label="s.name" :value="s.id" />
+          </el-select>
+
           <!-- 通知 -->
           <el-badge :value="3" :max="99" class="notification-badge">
             <el-icon class="header-icon"><Bell /></el-icon>
@@ -116,7 +128,8 @@ import { useRouter, useRoute } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { useUserStore, useAppStore } from '@/store'
 import { getMenuRoutes } from '@/router'
-import { settingsApi } from '@/api'
+import { settingsApi, storeApi } from '@/api'
+import type { StoreItem } from '@/api'
 import { ElMessageBox } from 'element-plus'
 import {
   Fold,
@@ -333,7 +346,33 @@ watch(
   }
 )
 
-onMounted(loadTenantFeatures)
+const CURRENT_STORE_KEY = 'toplead-current-store-id'
+const storeList = ref<StoreItem[]>([])
+const currentStoreId = ref<number | undefined>(undefined)
+
+const loadStores = async () => {
+  try {
+    const list = await storeApi.list()
+    storeList.value = Array.isArray(list) ? list : []
+    const saved = Number(localStorage.getItem(CURRENT_STORE_KEY) || 0)
+    const matched = storeList.value.find((s) => s.id === saved)
+    currentStoreId.value = matched?.id ?? storeList.value[0]?.id
+    if (currentStoreId.value) {
+      localStorage.setItem(CURRENT_STORE_KEY, String(currentStoreId.value))
+    }
+  } catch (e) {
+    console.error('loadStores failed', e)
+  }
+}
+
+const handleStoreChange = (id: number) => {
+  localStorage.setItem(CURRENT_STORE_KEY, String(id))
+}
+
+onMounted(() => {
+  loadTenantFeatures()
+  loadStores()
+})
 
 const handleCommand = (command: string) => {
   switch (command) {
