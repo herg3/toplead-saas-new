@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小程序 · 选品牌 → 选门店 · UI 设计稿 v5.1（含品牌选择页）</title>
+<style>
+  /* v5 = v4 布局稿 + 补「品牌选择页」；全部灰阶，强调色一律 var(--accent) */
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #e9e9e7; color: #14140f;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .doc-head { max-width: 1380px; margin: 0 auto; padding: 40px 44px 6px; }
+  .doc-head .eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #77756c; }
+  .doc-head h1 { margin: 10px 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .doc-head p { margin: 0; color: #56544c; font-size: 13.5px; line-height: 1.75; max-width: 940px; }
+
+  .scheme { max-width: 1380px; margin: 0 auto; padding: 30px 44px 0; }
+  .scheme h2 { font-size: 17px; margin: 0 0 2px; }
+  .scheme .desc { font-size: 13px; color: #56544c; margin: 2px 0 20px; line-height: 1.7; max-width: 940px; }
+  .frames { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .frame-col { width: 391px; }
+  .frame-col .cap { font-size: 12px; color: #6c6a60; margin: 0 0 10px 2px; }
+  .frame-col .cap b { color: #14140f; font-weight: 600; }
+  .device { width: 391px; height: 828px; border-radius: 46px; padding: 8px; background: #141414;
+    box-shadow: 0 30px 60px -18px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.18); }
+  .screen { width: 375px; height: 812px; border-radius: 38px; overflow: hidden; position: relative; }
+
+  .mock {
+    --bg: #f6f5f1; --surface: #ffffff; --surface-low: #efede7; --surface-high: #e6e3da;
+    --ink: #1c1b17; --ink-2: #55534a; --ink-3: #8b887d;
+    --line: rgba(28,27,23,.10); --line-strong: rgba(28,27,23,.22);
+    --accent: #6f6a55; --accent-soft: rgba(111,106,85,.12); --on-accent: #fbfaf6;
+    --shadow: 0 8px 26px rgba(28,27,23,.10);
+    background: var(--bg); color: var(--ink);
+  }
+  /* 深色变体（给需求方看两边都成立；颜色只是填充） */
+  .mock.dark {
+    --bg: #131313; --surface: #201f1f; --surface-low: #1c1b1b; --surface-high: #2a2a2a;
+    --ink: #e5e2e1; --ink-2: #cdc6b7; --ink-3: #969082;
+    --line: rgba(255,255,255,.08); --line-strong: rgba(255,255,255,.22);
+    --accent: #d7c690; --accent-soft: rgba(215,198,144,.10); --on-accent: #131313;
+    --shadow: 0 8px 26px rgba(0,0,0,.4);
+  }
+
+  .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ic--sm { width: 14px; height: 14px; } .ic--xs { width: 12px; height: 12px; }
+  .sbar { height: 44px; padding: 0 24px 5px; display: flex; align-items: flex-end; justify-content: space-between; font-size: 12px; font-weight: 600; }
+
+  .gnav { height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    background: var(--bg); border-bottom: 1px solid var(--line); }
+  .gnav__back { width: 32px; height: 32px; border-radius: 50%; background: var(--surface-low);
+    display: flex; align-items: center; justify-content: center; flex: none; }
+  .gnav__brand { font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
+  .gnav__title { font-size: 16px; font-weight: 650; }
+  .gnav__right { margin-left: auto; color: var(--ink-2); display: flex; align-items: center; gap: 4px; font-size: 13px; }
+
+  /* ===== 品牌选择页 ===== */
+
+  .searchbar { display: flex; gap: 8px; padding: 14px 16px 0; }
+  .searchbar__field { flex: 1; height: 40px; border-radius: 12px; background: var(--surface-low);
+    border: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 12px;
+    font-size: 13px; color: var(--ink-3); }
+  .searchbar__scan { width: 40px; height: 40px; border-radius: 12px; background: var(--surface-low);
+    border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+
+  .sechead { display: flex; align-items: baseline; justify-content: space-between; padding: 16px 18px 8px; }
+  .sechead__title { font-size: 13px; font-weight: 700; letter-spacing: .06em; color: var(--ink-2); }
+  .sechead__more { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 3px; }
+
+  /* 精选推荐横滑卡 */
+  .feat { display: flex; gap: 10px; padding: 0 16px 2px; overflow: hidden; }
+  .feat__card { width: 216px; height: 126px; border-radius: 18px; position: relative; overflow: hidden; flex: none;
+    background: linear-gradient(140deg, #d9d5c8 0%, #b3ac95 52%, #6e6a58 100%); }
+  .feat__card:nth-child(2) { background: linear-gradient(140deg, #cfd2cb 0%, #9aa392 52%, #5f6a5b 100%); }
+  .feat__card:nth-child(3) { background: linear-gradient(140deg, #d8cfc0 0%, #b29c7f 52%, #6d5c45 100%); }
+  .feat__shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 55%); }
+  .feat__flag { position: absolute; left: 10px; top: 10px; font-size: 9.5px; font-weight: 700; letter-spacing: .04em;
+    padding: 3px 6px; border-radius: 6px; background: rgba(255,255,255,.92); color: #2a2a22; }
+  .feat__meta { position: absolute; left: 12px; right: 12px; bottom: 10px; color: #fff; }
+  .feat__name { font-size: 15px; font-weight: 700; }
+  .feat__sub { margin-top: 2px; font-size: 11.5px; opacity: .85; }
+
+  /* 品牌行卡 */
+  .bcard { display: flex; gap: 12px; margin: 0 16px 10px; padding: 10px 12px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 18px; align-items: center; }
+  .bcard__logo { width: 52px; height: 52px; border-radius: 14px; background: var(--surface-high);
+    border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: 800; flex: none; }
+  .bcard__main { flex: 1; min-width: 0; }
+  .bcard__name { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .tag { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft);
+    color: var(--accent); flex: none; }
+  .tag--quiet { background: var(--surface-low); color: var(--ink-3); }
+  .bcard__meta { margin-top: 4px; font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 4px; }
+  .bcard__meta .sub { color: var(--ink-3); }
+  .bcard__tags { margin-top: 6px; display: flex; gap: 6px; }
+  .bcard__go { width: 24px; display: flex; align-items: center; justify-content: center; color: var(--ink-3); flex: none; }
+
+  .partner { margin: 4px 16px 0; padding: 14px 16px; border-radius: 18px; background: var(--surface-high);
+    border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .partner__t { font-size: 14px; font-weight: 700; }
+  .partner__s { margin-top: 3px; font-size: 11.5px; color: var(--ink-3); }
+  .partner__go { font-size: 12.5px; font-weight: 650; color: var(--accent); display: flex; align-items: center; gap: 2px; }
+
+  /* ===== 选门店 / 首页（同 v4） ===== */
+  .phead { display: flex; align-items: center; gap: 12px; padding: 14px 16px 4px; }
+  .phead__logo { width: 48px; height: 48px; border-radius: 14px; background: var(--surface-high);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; flex: none;
+    border: 1px solid var(--line); }
+  .phead__name { font-size: 18px; font-weight: 750; letter-spacing: -.01em; }
+  .phead__sub { margin-top: 3px; font-size: 12px; color: var(--ink-3); }
+  .phead__switch { margin-left: auto; font-size: 12.5px; font-weight: 600; color: var(--accent);
+    display: flex; align-items: center; gap: 2px; padding: 6px 0 6px 10px; }
+
+  .scard { display: flex; gap: 12px; margin: 0 16px 10px; padding: 10px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 18px; align-items: stretch; }
+  .scard__cover { width: 78px; border-radius: 12px; flex: none; overflow: hidden; position: relative;
+    background: linear-gradient(140deg, #d9d5c8 0%, #b3ac95 52%, #6e6a58 100%);
+    display: flex; align-items: center; justify-content: center; }
+  .scard__cover-mark { font-size: 22px; font-weight: 800; color: rgba(255,255,255,.9); }
+  .scard__open { position: absolute; left: 6px; top: 6px; font-size: 9.5px; font-weight: 700;
+    padding: 2px 5px; border-radius: 6px; background: rgba(255,255,255,.92); color: #2a6a2f; }
+  .scard__open--off { color: #8a4b1d; }
+  .scard__main { flex: 1; min-width: 0; padding: 2px 0; }
+  .scard__name { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+  .scard__meta { margin-top: 5px; font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .scard__meta .sub { color: var(--ink-3); }
+  .scard__tags { margin-top: 6px; display: flex; gap: 6px; }
+  .scard__pick { width: 24px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .pick { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--line-strong);
+    display: flex; align-items: center; justify-content: center; color: transparent; }
+  .scard--on { border-color: var(--accent); box-shadow: var(--shadow); }
+  .scard--on .pick { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 16px 28px; background: var(--bg);
+    border-top: 1px solid var(--line); }
+  .dock__note { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--ink-3); margin: 0 2px 10px; }
+  .btn { height: 52px; border-radius: 26px; background: var(--accent); color: var(--on-accent);
+    display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15.5px; font-weight: 700;
+    box-shadow: var(--shadow); }
+
+  .home-gl { display: flex; align-items: center; gap: 10px; padding: 14px 16px 0; }
+  .home-gl__pill { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 13.5px; font-weight: 650; }
+  .home-gl__pill .ic { color: var(--accent); }
+  .home-hero { margin: 12px 16px 0; height: 150px; border-radius: 20px; background: var(--surface-high);
+    border: 1px solid var(--line); padding: 16px; position: relative; overflow: hidden; }
+  .home-hero .l1 { font-size: 11px; letter-spacing: .16em; color: var(--ink-3); text-transform: uppercase; }
+  .home-hero .l2 { margin-top: 8px; font-size: 19px; font-weight: 750; }
+  .home-hero .l3 { margin-top: 4px; font-size: 12px; color: var(--ink-3); }
+  .hline { margin: 12px 16px 0; height: 12px; border-radius: 6px; background: var(--surface-low); }
+  .hline--s { width: 55%; }
+  .mask { position: absolute; inset: 0; background: rgba(0,0,0,.48); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--bg);
+    border-radius: 24px 24px 0 0; padding: 8px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.28); }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); margin: 0 auto 10px; }
+  .sheet__head { display: flex; align-items: center; justify-content: space-between; padding: 0 18px 8px; }
+  .sheet__title { font-size: 17px; font-weight: 750; }
+  .sheet__close { width: 28px; height: 28px; border-radius: 50%; background: var(--surface-low);
+    display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+  .sheet .scard { padding: 9px 10px; margin: 0 14px 8px; border-radius: 16px; }
+  .sheet .scard__cover { width: 60px; border-radius: 11px; }
+  .sheet__foot { padding: 6px 16px 24px; }
+
+  .states { display: flex; gap: 20px; flex-wrap: wrap; padding: 26px 44px 0; max-width: 1380px; margin: 0 auto; }
+  .st { width: 300px; background: #fff; border-radius: 16px; border: 1px solid #d9d7cf; padding: 14px 16px; }
+  .st h4 { margin: 0 0 8px; font-size: 13px; }
+  .st p { margin: 0; font-size: 12px; color: #66645c; line-height: 1.7; }
+  .sk { height: 84px; border-radius: 14px; background: #efede7; margin-bottom: 8px; position: relative; overflow: hidden; }
+  .sk-line { height: 10px; border-radius: 5px; background: #efede7; margin: 6px 0; }
+
+  .spec { max-width: 1380px; margin: 0 auto; padding: 34px 44px 64px; }
+  .spec h3 { font-size: 15px; margin: 26px 0 10px; }
+  .spec table { border-collapse: collapse; width: 100%; max-width: 1080px; font-size: 12.5px; }
+  .spec th, .spec td { text-align: left; padding: 8px 12px; border-bottom: 1px solid #d6d4cc; vertical-align: top; }
+  .spec th { font-weight: 600; color: #14140f; white-space: nowrap; }
+  .spec td { color: #4f4d45; line-height: 1.65; }
+  .spec code { background: #e2e0d9; padding: 1px 5px; border-radius: 4px; font-size: 11.5px; }
+  .spec ul { font-size: 13px; color: #4f4d45; line-height: 1.8; max-width: 1000px; }
+  .spec p { font-size: 13px; color: #4f4d45; line-height: 1.75; max-width: 1000px; }
+  .flow { background: #fff; border: 1px solid #d9d7cf; border-radius: 14px; padding: 14px 18px; font-size: 13px; color: #4f4d45; max-width: 1080px; line-height: 1.9; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 015.5 4H8M16 4h2.5A1.5 1.5 0 0120 5.5V8M20 16v2.5a1.5 1.5 0 01-1.5 1.5H16M8 20H5.5A1.5 1.5 0 014 18.5V16M4 12h16"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-4-3M7 4l4 3M17 20V4M17 4l4 3M17 20l-4-3"/></symbol>
+</svg>
+
+<div class="doc-head">
+  <div class="eyebrow">Surgery B · MiniProgram · Store Select · v5</div>
+  <h1>选品牌 → 选门店 · UI 设计稿 v5.1（补上品牌选择页）</h1>
+  <p>
+    v4 只画了「选门店」和「首页切换」，漏了第一屏——<b>品牌选择页</b>（现有 <code>pages\tenant-select</code> 的改造版）。
+    v5 补上：① 品牌选择页 → ② 选门店页 → ③ 首页 · 切换门店。三屏同属一条流程，灰阶呈现、只谈布局结构与组件形态；强调色一律 <code>var(--accent)</code>。
+  </p>
+</div>
+
+<!-- ============= ① 品牌选择页 ============= -->
+<section class="scheme">
+  <h2>① 品牌选择页 —— 改造现有 tenant-select</h2>
+  <p class="desc">保留现有 tenant-select 的骨架（搜索 / 精选推荐 / 列表 / 合作伙伴 banner），按「租户 = 品牌」重新组织：不加页级标题（上一版加的「找到你的训练场」已删）；每个品牌卡显示「x 家门店 · 最近距离」；右侧用箭头（进入），单店品牌点完直接进首页，多店进「选门店」。</p>
+  <div class="frames">
+
+    <div class="frame-col">
+      <p class="cap"><b>品牌选择页</b> · 5 个区块：标题 → 搜索 → 精选 → 全部品牌 → 合作伙伴</p>
+      <div class="device">
+        <div class="screen mock">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="gnav">
+            <div class="gnav__brand">TOPLEAD</div>
+          </div>
+
+          <div class="searchbar">
+            <div class="searchbar__field"><svg class="ic ic--sm"><use href="#i-search"/></svg> 搜索健身房或工作室...</div>
+            <div class="searchbar__scan"><svg class="ic"><use href="#i-scan"/></svg></div>
+          </div>
+
+          <div class="sechead">
+            <span class="sechead__title">精选推荐</span>
+            <span class="sechead__more">查看全部 <svg class="ic ic--xs"><use href="#i-arrow"/></svg></span>
+          </div>
+          <div class="feat">
+            <div class="feat__card">
+              <span class="feat__flag">精选</span>
+              <div class="feat__shade"></div>
+              <div class="feat__meta">
+                <div class="feat__name">星辰健身</div>
+                <div class="feat__sub">3 家门店 · 最近 1.2km</div>
+              </div>
+            </div>
+            <div class="feat__card">
+              <div class="feat__shade"></div>
+              <div class="feat__meta">
+                <div class="feat__name">悦动私教</div>
+                <div class="feat__sub">1 家门店 · 2.4km</div>
+              </div>
+            </div>
+            <div class="feat__card">
+              <div class="feat__shade"></div>
+              <div class="feat__meta">
+                <div class="feat__name">力量工场</div>
+                <div class="feat__sub">2 家门店 · 3.8km</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="sechead">
+            <span class="sechead__title">全部品牌 · 5</span>
+            <span class="sechead__more"><svg class="ic ic--xs"><use href="#i-sort"/></svg> 距离优先</span>
+          </div>
+
+          <div class="bcard">
+            <div class="bcard__logo">星</div>
+            <div class="bcard__main">
+              <div class="bcard__name">星辰健身 <span class="tag">连锁</span></div>
+              <div class="bcard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 3 家门店 <span class="sub">· 最近 1.2km</span></div>
+              <div class="bcard__tags"><span class="tag tag--quiet">团课</span><span class="tag tag--quiet">私教</span></div>
+            </div>
+            <div class="bcard__go"><svg class="ic ic--sm"><use href="#i-arrow"/></svg></div>
+          </div>
+
+          <div class="bcard">
+            <div class="bcard__logo">悦</div>
+            <div class="bcard__main">
+              <div class="bcard__name">悦动私教工作室 <span class="tag tag--quiet">单店</span></div>
+              <div class="bcard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 1 家门店 <span class="sub">· 2.4km</span></div>
+              <div class="bcard__tags"><span class="tag tag--quiet">私教</span></div>
+            </div>
+            <div class="bcard__go"><svg class="ic ic--sm"><use href="#i-arrow"/></svg></div>
+          </div>
+
+          <div class="bcard">
+            <div class="bcard__logo">力</div>
+            <div class="bcard__main">
+              <div class="bcard__name">力量工场 <span class="tag">连锁</span></div>
+              <div class="bcard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 2 家门店 <span class="sub">· 3.8km</span></div>
+              <div class="bcard__tags"><span class="tag tag--quiet">团课</span></div>
+            </div>
+            <div class="bcard__go"><svg class="ic ic--sm"><use href="#i-arrow"/></svg></div>
+          </div>
+
+          <div class="partner">
+            <div>
+              <div class="partner__t">成为合作伙伴</div>
+              <div class="partner__s">把你的场馆带上平台</div>
+            </div>
+            <div class="partner__go">申请入驻 <svg class="ic ic--xs"><use href="#i-arrow"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ② 选门店（深色变体展示一遍，说明布局与色彩无关） -->
+    <div class="frame-col">
+      <p class="cap"><b>选门店页</b> · 深色填充演示（同 v4 布局）</p>
+      <div class="device">
+        <div class="screen mock dark">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="gnav">
+            <div class="gnav__back"><svg class="ic"><use href="#i-back"/></svg></div>
+            <div class="gnav__title">选择门店</div>
+            <div class="gnav__right"><svg class="ic ic--sm"><use href="#i-scan"/></svg> 扫码</div>
+          </div>
+
+          <div class="phead">
+            <div class="phead__logo">星</div>
+            <div>
+              <div class="phead__name">星辰健身</div>
+              <div class="phead__sub">3 家门店 · 西安</div>
+            </div>
+            <div class="phead__switch">切换品牌 <svg class="ic ic--xs"><use href="#i-chev"/></svg></div>
+          </div>
+
+          <div class="searchbar">
+            <div class="searchbar__field"><svg class="ic ic--sm"><use href="#i-search"/></svg> 搜索门店名称 / 地址</div>
+            <div class="searchbar__scan"><svg class="ic"><use href="#i-scan"/></svg></div>
+          </div>
+
+          <div class="sechead">
+            <span class="sechead__title">全部门店 · 3</span>
+            <span class="sechead__more"><svg class="ic ic--xs"><use href="#i-sort"/></svg> 距离优先</span>
+          </div>
+
+          <div class="scard scard--on">
+            <div class="scard__cover">
+              <span class="scard__cover-mark">星</span>
+              <span class="scard__open">营业中</span>
+            </div>
+            <div class="scard__main">
+              <div class="scard__name">高新店 <span class="tag">最近</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 <span class="sub">· 1.2km</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 22:00</div>
+              <div class="scard__tags"><span class="tag tag--quiet">团课</span><span class="tag tag--quiet">私教</span></div>
+            </div>
+            <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+          </div>
+
+          <div class="scard">
+            <div class="scard__cover">
+              <span class="scard__cover-mark">曲</span>
+              <span class="scard__open">营业中</span>
+            </div>
+            <div class="scard__main">
+              <div class="scard__name">曲江店</div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 <span class="sub">· 4.6km</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 09:00 – 22:00</div>
+              <div class="scard__tags"><span class="tag tag--quiet">团课</span><span class="tag tag--quiet">私教</span></div>
+            </div>
+            <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+          </div>
+
+          <div class="scard">
+            <div class="scard__cover">
+              <span class="scard__cover-mark">经</span>
+              <span class="scard__open scard__open--off">已打烊</span>
+            </div>
+            <div class="scard__main">
+              <div class="scard__name">经开店 <span class="tag tag--quiet">上次来过</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 <span class="sub">· 6.1km</span></div>
+              <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 21:30</div>
+              <div class="scard__tags"><span class="tag tag--quiet">团课</span></div>
+            </div>
+            <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+          </div>
+
+          <div class="dock">
+            <div class="dock__note"><svg class="ic ic--xs"><use href="#i-pin"/></svg> 已选：高新店（最近）· 进入后可在首页切换</div>
+            <div class="btn">进入 高新店</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ③ 首页切换 -->
+    <div class="frame-col">
+      <p class="cap"><b>首页 · 切换门店</b> · 顶栏胶囊 → 底部 sheet</p>
+      <div class="device">
+        <div class="screen mock">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="gnav">
+            <div class="gnav__back"><svg class="ic"><use href="#i-pin"/></svg></div>
+            <div class="gnav__title">星辰健身 · 高新店</div>
+          </div>
+
+          <div class="home-gl">
+            <span class="home-gl__pill"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 高新店 <svg class="ic ic--xs"><use href="#i-chev"/></svg></span>
+          </div>
+          <div class="home-hero">
+            <div class="l1">TODAY</div>
+            <div class="l2">星辰健身 · 高新店</div>
+            <div class="l3">高新区科技路 12 号 · 营业至 22:00</div>
+          </div>
+          <div class="hline"></div>
+          <div class="hline"></div>
+          <div class="hline hline--s"></div>
+
+          <div class="mask"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="sheet__head">
+              <span class="sheet__title">切换门店</span>
+              <div class="sheet__close"><svg class="ic ic--sm"><use href="#i-close"/></svg></div>
+            </div>
+
+            <div class="scard scard--on">
+              <div class="scard__cover"><span class="scard__cover-mark">星</span></div>
+              <div class="scard__main">
+                <div class="scard__name">高新店 <span class="tag">当前</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 <span class="sub">· 1.2km</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 22:00</div>
+              </div>
+              <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+            </div>
+
+            <div class="scard">
+              <div class="scard__cover"><span class="scard__cover-mark">曲</span></div>
+              <div class="scard__main">
+                <div class="scard__name">曲江店</div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 <span class="sub">· 4.6km</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 09:00 – 22:00</div>
+              </div>
+              <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+            </div>
+
+            <div class="scard">
+              <div class="scard__cover"><span class="scard__cover-mark">经</span></div>
+              <div class="scard__main">
+                <div class="scard__name">经开店</div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 <span class="sub">· 6.1km</span></div>
+                <div class="scard__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 21:30</div>
+              </div>
+              <div class="scard__pick"><div class="pick"><svg class="ic ic--sm"><use href="#i-check"/></svg></div></div>
+            </div>
+
+            <div class="sheet__foot"><div class="btn">切换到 曲江店</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============= 流程 ============= -->
+<section class="scheme">
+  <h2>② 三屏之间的流转</h2>
+  <div class="flow">
+    品牌选择页（首页入口）<br>
+    &nbsp;&nbsp;├─ 点品牌 · 多家门店 → <b>选门店页</b> → 选好 → 首页（storeId 落本地）<br>
+    &nbsp;&nbsp;├─ 点品牌 · 仅 1 家门店 → <b>直接进首页</b>（不经过选门店）<br>
+    &nbsp;&nbsp;└─ 扫门店码 → <b>直接进该门店首页</b>（跳过品牌页、选门店页）<br>
+    选门店页 → 「切换品牌」→ 回品牌选择页；<br>
+    首页 → 顶栏「门店胶囊」→ 底部 sheet → 切门店（或回选门店页）<br>
+    首次进入（无本地记录）→ 品牌选择页；已有本地 tenantId/storeId → 直接首页。
+  </div>
+</section>
+
+<!-- ============= 品牌选择页规格 ============= -->
+<div class="spec">
+  <h3>品牌选择页 · 布局规格（375 宽）</h3>
+  <table>
+    <tr><th>区块</th><th>尺寸 / 间距</th><th>内容与层级</th><th>复用组件</th></tr>
+    <tr><td>glass-nav</td><td>44 高；padding 0 16</td><td>左：品牌字 TOPLEAD（16/700，强调色，字距 .04em）；不做右上胶囊占位</td><td>glass-nav 结构（同 home）</td></tr>
+    <tr><td>搜索条</td><td>padding 14 16 0；输入 40 高、圆角 12；扫码钮 40</td><td>放大镜 + 占位「搜索健身房或工作室...」；右侧扫码按钮</td><td>AppIcon <code>search / scan</code></td></tr>
+    <tr><td>精选推荐（横滑）</td><td>卡片 216×126、圆角 18；gap 10；左右 16</td><td>大图封面 + 底部渐隐；左上「精选」角标；左下品牌名 15/700 + 「3 家门店 · 最近 1.2km」11.5</td><td>RemoteImage</td></tr>
+    <tr><td>列表头</td><td>padding 16 18 8</td><td>「全部品牌 · 5」13/700；右「距离优先」12 + sort 图标</td><td>—</td></tr>
+    <tr><td>品牌卡</td><td>padding 10 12；logo 52 圆角 14；gap 12；卡间距 10；圆角 18</td><td>① logo/首字 ② 品牌名 15.5/700 + 徽标（连锁/单店）③ 「x 家门店 · 最近 1.2km」12.5（pin 图标）④ 标签行：团课/私教 ⑤ 右侧箭头（进入）</td><td>RemoteImage（logo）、AppIcon <code>location / arrow-right</code></td></tr>
+    <tr><td>合作伙伴 banner</td><td>margin 4 16 0；padding 14 16；圆角 18</td><td>左：标题 14/700 + 副行 11.5；右：「申请入驻 ›」12.5/650 强调色</td><td>现有 tenant-select 的 banner，简化</td></tr>
+  </table>
+
+  <h3>与现有 tenant-select 页的差异</h3>
+  <ul>
+    <li>「附近商家」→ 「全部品牌」：卡片从「距离/评分/营业时间」改为品牌语汇：<b>x 家门店 · 最近距离</b> + 徽标（连锁 / 单店）；右侧由整卡点击改为明确箭头。</li>
+    <li>「精选推荐」横滑卡加「精选」角标 + 门店数/距离。</li>
+    <li>合作伙伴 banner 保留但缩小为页底一行卡（不再占大块）。</li>
+    <li>点品牌后逻辑：多门店 → 选门店页；单门店 → 直接进首页。</li>
+  </ul>
+
+  <h3>数据依赖（品牌页）</h3>
+  <table>
+    <tr><th>卡片元素</th><th>数据源</th><th>说明</th></tr>
+    <tr><td>品牌名 / logo</td><td>Tenant.name / TenantTheme</td><td>现有 tenant-select 接口已返回</td></tr>
+    <tr><td>x 家门店 · 最近距离</td><td>Tenant → stores 数量 + 距离</td><td>需后端在租户列表里带 <code>storeCount</code>；距离一期可不算</td></tr>
+    <tr><td>标签 团课/私教</td><td>—</td><td>现有接口有 tags（保留）</td></tr>
+    <tr><td>精选推荐</td><td>—</td><td>一期可沿用「前 N 个品牌」或按 storeCount 排序</td></tr>
+  </table>
+
+  <h3>状态</h3>
+  <p>加载中：搜索条 + 3 张骨架卡 · 加载失败：文案 + 重试 · 无品牌：空态 + 「申请入驻」入口 · 有本地 tenantId/storeId 时跳过本页直接进首页。</p>
+
+  <p>三屏确认后开始改 <code>apps\mini-program</code>：改 <code>tenant-select</code>（标题/品牌卡/跳转逻辑）、新建 <code>store-select</code> 页、改 <code>home</code>（胶囊 + sheet），后端补「租户列表带 storeCount / 会员端门店列表」接口。</p>
+</div>
+
+</body>
+</html>
