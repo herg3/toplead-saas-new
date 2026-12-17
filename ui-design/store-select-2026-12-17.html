@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小程序选店 · UI 设计稿（手术 B）</title>
+<style>
+  :root {
+    --bg: #f8f9fa; --surface: #fff; --low: #f3f4f5; --high: #e7e8e9;
+    --text: #191c1d; --muted: #4b463b; --muted2: #7c776a;
+    --primary: #6a5e31; --primary-soft: #e8e2d2; --gold: #b8ab83;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ebee; color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  header.page-head { padding: 28px 40px 4px; }
+  header.page-head h1 { margin: 0 0 6px; font-size: 22px; }
+  header.page-head p { margin: 0; color: var(--muted2); font-size: 13px; }
+  .wrap { display: flex; gap: 36px; padding: 20px 40px 48px; align-items: flex-start; flex-wrap: wrap; }
+  .col { width: 375px; }
+  .col > h2 { font-size: 15px; margin: 0 0 4px; }
+  .col > .hint { font-size: 12px; color: var(--muted2); margin: 0 0 12px; line-height: 1.5; }
+  /* phone frame */
+  .phone { width: 375px; height: 812px; background: var(--bg); border-radius: 34px;
+    overflow: hidden; position: relative; box-shadow: 0 18px 40px rgba(0,0,0,.18), 0 0 0 8px #1c1c1e; }
+  .statusbar { height: 44px; display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 22px 8px; font-size: 12px; font-weight: 600; }
+  .nav { height: 44px; display: flex; align-items: center; padding: 0 16px; gap: 8px;
+    background: rgba(243,244,245,.7); backdrop-filter: blur(10px); }
+  .nav .brand { font-weight: 700; letter-spacing: .08em; font-size: 15px; color: var(--primary); }
+  .nav .back { font-size: 18px; color: var(--text); width: 24px; }
+  .nav .title { font-size: 15px; font-weight: 600; }
+  .body { padding: 14px 16px 16px; height: calc(812px - 88px); overflow: hidden; position: relative; }
+  .search { display: flex; gap: 10px; margin-bottom: 14px; }
+  .search__bar { flex: 1; height: 42px; border-radius: 12px; background: var(--low);
+    display: flex; align-items: center; padding: 0 12px; color: var(--muted2); font-size: 13px; gap: 8px; }
+  .search__scan { width: 42px; height: 42px; border-radius: 12px; background: var(--low);
+    display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--primary); }
+  .section-label { font-size: 12px; color: var(--muted2); letter-spacing: .08em; margin: 14px 2px 8px; }
+  .card { background: var(--surface); border-radius: var(--radius); padding: 12px; display: flex; gap: 12px; margin-bottom: 10px; }
+  .thumb { width: 62px; height: 62px; border-radius: 12px; flex: none;
+    background: linear-gradient(135deg, #e8e2d2 0%, #b8ab83 48%, #5f624f 100%);
+    display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 18px; }
+  .thumb--sm { width: 52px; height: 52px; font-size: 16px; }
+  .card__main { flex: 1; min-width: 0; }
+  .card__title-row { display: flex; align-items: center; gap: 6px; }
+  .card__name { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { font-size: 10px; padding: 1px 6px; border-radius: 999px; background: var(--primary-soft); color: var(--primary); flex: none; }
+  .badge--live { background: #e6f4ea; color: #1e7b34; }
+  .card__meta { font-size: 12px; color: var(--muted2); margin-top: 4px; line-height: 1.5; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap; }
+  .card__row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; gap: 8px; }
+  .pill { font-size: 11px; color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 2px 8px; }
+  .radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #c7c3b6; flex: none;
+    display: flex; align-items: center; justify-content: center; }
+  .radio--on { background: var(--primary); border-color: var(--primary); color: #fff; font-size: 13px; }
+  .hero { background: var(--surface); border-radius: 20px; padding: 16px; margin-bottom: 14px;
+    display: flex; gap: 12px; align-items: center; }
+  .hero__name { font-size: 17px; font-weight: 700; }
+  .hero__sub { font-size: 12px; color: var(--muted2); margin-top: 4px; }
+  .bottom-cta { position: absolute; left: 16px; right: 16px; bottom: 22px; }
+  .btn { height: 48px; border-radius: 24px; background: var(--primary); color: #fff; font-size: 15px;
+    font-weight: 600; display: flex; align-items: center; justify-content: center; letter-spacing: .02em; }
+  .btn--ghost { background: var(--low); color: var(--text); }
+  /* frame 1 mini existing page */
+  .exist .featured-row { display: flex; gap: 10px; margin-bottom: 4px; }
+  .exist .fcard { width: 190px; height: 118px; border-radius: 16px; flex: none; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #e8e2d2 0%, #b8ab83 48%, #5f624f 100%); }
+  .exist .fcard .cap { position: absolute; left: 10px; right: 10px; bottom: 8px; color: #fff; font-size: 12px; font-weight: 600; text-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  .exist .tagrow { display: flex; gap: 6px; margin-top: 6px; }
+  .exist .tag { font-size: 10px; padding: 2px 8px; border-radius: 999px; background: var(--low); color: var(--muted); }
+  .banner { margin-top: 14px; border-radius: 16px; padding: 16px; background: linear-gradient(135deg, #5f624f, #6a5e31); color: #fff; }
+  .banner b { font-size: 15px; display: block; margin-bottom: 8px; }
+  .banner span { font-size: 12px; background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; }
+  /* frame 3 home */
+  .home-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .store-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--surface);
+    border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .store-pill .caret { color: var(--muted2); font-size: 11px; }
+  .home-card { height: 120px; border-radius: 18px; background: linear-gradient(135deg, #e8e2d2 0%, #b8ab83 48%, #5f624f 100%); margin-bottom: 12px; }
+  .home-line { height: 14px; border-radius: 7px; background: var(--high); margin: 10px 0; }
+  .home-line--short { width: 55%; }
+  .sheet-mask { position: absolute; inset: 0; background: rgba(0,0,0,.38); display: flex; align-items: flex-end; }
+  .sheet { background: var(--surface); width: 100%; border-radius: 22px 22px 0 0; padding: 10px 16px 26px; }
+  .sheet__grab { width: 38px; height: 4px; border-radius: 2px; background: var(--high); margin: 0 auto 12px; }
+  .sheet__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .sheet__title { font-size: 16px; font-weight: 700; }
+  .sheet__sub { font-size: 12px; color: var(--muted2); }
+  .sheet .card { padding: 10px; margin-bottom: 8px; }
+  .sheet .btn { margin-top: 8px; }
+  /* states strip */
+  .states { width: 100%; display: flex; gap: 20px; flex-wrap: wrap; padding: 0 40px 48px; }
+  .state { background: #fff; border-radius: 14px; padding: 14px 18px; font-size: 13px; color: var(--muted); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+  .state b { color: var(--text); }
+  .note { font-size: 12px; color: var(--muted2); padding: 0 40px 32px; line-height: 1.7; }
+</style>
+</head>
+<body>
+
+<header class="page-head">
+  <h1>小程序选店 · UI 设计稿（手术 B 最后一项）</h1>
+  <p>沿用现有 token：主色 #6a5e31、背景 #f8f9fa、卡片 #fff 圆角 16；页面结构 = 选品牌 → 选门店 → 首页显示当前门店</p>
+</header>
+
+<div class="wrap">
+
+  <!-- 屏幕 1 -->
+  <div class="col exist">
+    <h2>① 选品牌（现有 tenant-select，结构不动）</h2>
+    <p class="hint">现有页面保留：搜索 / 精选推荐 / 附近商家 / 成为合作伙伴。<br>唯一变化：点某个品牌后，若该品牌有 &gt;1 家门店 → 进屏幕 ②；只有 1 家 → 直接进店（不弹选店）。</p>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>100%</span></div>
+      <div class="nav"><span class="brand">TOPLEAD</span></div>
+      <div class="body">
+        <div class="search">
+          <div class="search__bar">🔍 搜索健身房或工作室...</div>
+          <div class="search__scan">⌗</div>
+        </div>
+        <div class="section-label">精选推荐</div>
+        <div class="featured-row">
+          <div class="fcard"><span class="cap">星辰健身 · 高新店</span></div>
+          <div class="fcard"><span class="cap">星辰健身 · 曲江店</span></div>
+        </div>
+        <div class="section-label">附近商家</div>
+        <div class="card">
+          <div class="thumb">星</div>
+          <div class="card__main">
+            <div class="card__title-row"><span class="card__name">星辰健身</span><span class="badge">品牌</span></div>
+            <div class="card__meta">含 3 家门店 · 最近 1.2km</div>
+            <div class="card__row"><div class="tagrow"><span class="pill">团课</span><span class="pill">私教</span></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="thumb">悦</div>
+          <div class="card__main">
+            <div class="card__title-row"><span class="card__name">悦动私教工作室</span><span class="badge">品牌</span></div>
+            <div class="card__meta">含 1 家门店 · 最近 2.4km</div>
+            <div class="card__row"><div class="tagrow"><span class="pill">私教</span></div></div>
+          </div>
+        </div>
+        <div class="banner"><b>扩展你的健身传奇</b><span>成为合作伙伴</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 屏幕 2 -->
+  <div class="col">
+    <h2>② 选门店（新页面 · 点品牌后进入）</h2>
+    <p class="hint">从品牌进入后列出该品牌所有营业中门店；默认选中最近/上次选过的店；底部主按钮进入。<br>头部显示品牌与门店数。</p>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>100%</span></div>
+      <div class="nav"><span class="back">‹</span><span class="title">选择门店</span></div>
+      <div class="body">
+        <div class="hero">
+          <div class="thumb">星</div>
+          <div>
+            <div class="hero__name">星辰健身</div>
+            <div class="hero__sub">3 家门店 · 选择后进入该门店</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="thumb thumb--sm">高</div>
+          <div class="card__main">
+            <div class="card__title-row"><span class="card__name">高新店</span><span class="badge badge--live">最近</span></div>
+            <div class="card__meta">高新区科技路 12 号 · 1.2km</div>
+            <div class="card__meta">营业 10:00 – 22:00</div>
+          </div>
+          <div class="radio radio--on">✓</div>
+        </div>
+        <div class="card">
+          <div class="thumb thumb--sm">曲</div>
+          <div class="card__main">
+            <div class="card__title-row"><span class="card__name">曲江店</span></div>
+            <div class="card__meta">曲江新区雁南一路 88 号 · 4.6km</div>
+            <div class="card__meta">营业 09:00 – 22:00</div>
+          </div>
+          <div class="radio"></div>
+        </div>
+        <div class="card">
+          <div class="thumb thumb--sm">经</div>
+          <div class="card__main">
+            <div class="card__title-row"><span class="card__name">经开店</span><span class="badge">上次来过</span></div>
+            <div class="card__meta">经开区凤城八路 3 号 · 6.1km</div>
+            <div class="card__meta">营业 10:00 – 21:30</div>
+          </div>
+          <div class="radio"></div>
+        </div>
+        <div class="bottom-cta"><div class="btn">进入高新店</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 屏幕 3 -->
+  <div class="col">
+    <h2>③ 首页 · 门店切换（新）</h2>
+    <p class="hint">首页顶部显示当前门店胶囊，点开底部弹层切换；切换后全站上下文（课程、排课、预约）随门店变化。</p>
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span>100%</span></div>
+      <div class="nav"><span class="brand">TOPLEAD</span></div>
+      <div class="body">
+        <div class="home-top">
+          <div class="store-pill">星辰健身 · 高新店 <span class="caret">▾</span></div>
+          <div class="pill">消息</div>
+        </div>
+        <div class="home-card"></div>
+        <div class="home-line"></div>
+        <div class="home-line"></div>
+        <div class="home-line home-line--short"></div>
+
+        <div class="sheet-mask">
+          <div class="sheet">
+            <div class="sheet__grab"></div>
+            <div class="sheet__head">
+              <span class="sheet__title">切换门店</span>
+              <span class="sheet__sub">星辰健身 · 3 家</span>
+            </div>
+            <div class="card">
+              <div class="thumb thumb--sm">高</div>
+              <div class="card__main">
+                <div class="card__title-row"><span class="card__name">高新店</span><span class="badge badge--live">当前</span></div>
+                <div class="card__meta">高新区科技路 12 号 · 1.2km</div>
+              </div>
+              <div class="radio radio--on">✓</div>
+            </div>
+            <div class="card">
+              <div class="thumb thumb--sm">曲</div>
+              <div class="card__main">
+                <div class="card__title-row"><span class="card__name">曲江店</span></div>
+                <div class="card__meta">曲江新区雁南一路 88 号 · 4.6km</div>
+              </div>
+              <div class="radio"></div>
+            </div>
+            <div class="card">
+              <div class="thumb thumb--sm">经</div>
+              <div class="card__main">
+                <div class="card__title-row"><span class="card__name">经开店</span></div>
+                <div class="card__meta">经开区凤城八路 3 号 · 6.1km</div>
+              </div>
+              <div class="radio"></div>
+            </div>
+            <div class="btn">切换到 曲江店</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="states">
+  <div class="state"><b>加载中</b>：骨架卡片 ×3（不闪白）</div>
+  <div class="state"><b>加载失败</b>：文案「门店加载失败」+ 重新加载按钮</div>
+  <div class="state"><b>空</b>：该品牌暂无营业门店 → 提示 + 返回</div>
+  <div class="state"><b>单店</b>：不显示 ②，点品牌直接进店</div>
+  <div class="state"><b>扫码</b>：扫门店码 → 直接定位该门店并进首页</div>
+</div>
+<p class="note">
+  交互约定：屏幕② / ③ 选中门店后写入本地（tenantId + storeId），全站请求带 storeId 上下文；
+  ② 底部按钮文案随选中项变化（「进入 高新店」）；③ 切换即关闭弹层 + toast「已切换到 曲江店」。
+  视觉：延续现有主题（主色 #6a5e31 / 背景 #f8f9fa / 卡片白 / 16px 圆角 / 胶囊 badge）；触达热区 ≥ 44px；状态不只靠颜色（徽标带文字）。
+</p>
+</body>
+</html>
