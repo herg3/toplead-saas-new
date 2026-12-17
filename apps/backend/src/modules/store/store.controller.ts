@@ -2,14 +2,14 @@ import { Body, Controller, Get, Param, ParseIntPipe, Post, UseGuards } from '@ne
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { StoreService } from './store.service';
 import { CreateStoreDto } from './dto/store.dto';
-import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
+import { StaffAuthGuard } from '../../common/guards/staff-auth.guard';
 import { PlatformAuthGuard } from '../../common/guards/platform-auth.guard';
 import { TenantId } from '../../common/decorators/tenant.decorator';
 
 @ApiTags('门店')
 @ApiBearerAuth()
 @Controller('stores')
-@UseGuards(OwnerAuthGuard)
+@UseGuards(StaffAuthGuard)
 export class StoreController {
   constructor(private readonly storeService: StoreService) {}
 

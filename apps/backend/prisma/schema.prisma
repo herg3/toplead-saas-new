@@ -53,10 +53,12 @@ model User {
 
 /// 用户角色枚举
 enum UserRole {
-  PLATFORM  // 平台管理员
-  OWNER     // 老板
-  COACH     // 教练
-  USER      // 普通会员
+  PLATFORM    // 平台管理员
+  OWNER       // 老板
+  MANAGER     // 店长
+  FRONT_DESK  // 前台
+  COACH       // 教练
+  USER        // 普通会员
 }
 
 /// 租户（健身房/商户）

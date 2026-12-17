@@ -38,6 +38,7 @@ import {
   RefundCardDto,
 } from './dto';
 import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
+import { StaffAuthGuard, StaffRoles } from '../../common/guards/staff-auth.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { TenantId } from '../../common/decorators/tenant.decorator';
@@ -140,7 +141,7 @@ export class MemberController {
 
   @Post('card')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '为会员创建会员卡' })
   async createMemberCard(
     @TenantId() tenantId: number,
@@ -151,7 +152,7 @@ export class MemberController {
 
   @Put('card/:id')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '更新会员卡信息' })
   async updateMemberCard(
     @TenantId() tenantId: number,
@@ -163,7 +164,8 @@ export class MemberController {
 
   @Post('card/:id/freeze')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
+  @StaffRoles('OWNER', 'MANAGER')
   @ApiOperation({ summary: '冻结会员卡' })
   async freezeCard(
     @TenantId() tenantId: number,
@@ -176,7 +178,8 @@ export class MemberController {
 
   @Post('card/:id/unfreeze')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
+  @StaffRoles('OWNER', 'MANAGER')
   @ApiOperation({ summary: '解冻会员卡' })
   async unfreezeCard(
     @TenantId() tenantId: number,
@@ -188,7 +191,8 @@ export class MemberController {
 
   @Post('card/:id/renew')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
+  @StaffRoles('OWNER', 'MANAGER')
   @ApiOperation({ summary: '续费会员卡' })
   async renewCard(
     @TenantId() tenantId: number,
@@ -201,7 +205,8 @@ export class MemberController {
 
   @Post('card/:id/refund')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
+  @StaffRoles('OWNER', 'MANAGER')
   @ApiOperation({ summary: '退卡' })
   async refundCard(
     @TenantId() tenantId: number,
