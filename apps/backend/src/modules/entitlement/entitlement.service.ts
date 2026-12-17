@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { LedgerType, Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { calcCardRefund } from './card-refund';
 
 export interface ApplyEntitlementInput {
   tenantId: number;
@@ -243,6 +244,56 @@ export class EntitlementService {
       }
 
       return ledger;
+    });
+  }
+  /** 退卡：按 F-CARD-10 计算可退金额，状态置为已退（3），次数/余额归零，写 REFUND 流水 */
+  async refundCard(tenantId: number, memberCardId: number, operatorId?: number, reason?: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const card = await tx.memberCard.findFirst({
+        where: { id: memberCardId, tenantId },
+        include: { template: true },
+      });
+      if (!card) {
+        throw new NotFoundException('会员卡不存在');
+      }
+      if (card.status === 3) {
+        throw new BadRequestException('会员卡已退卡');
+      }
+      if (card.frozenUntil && card.frozenUntil.getTime() > Date.now()) {
+        throw new BadRequestException('冻结中的会员卡不能退卡');
+      }
+
+      const refundableAmount = calcCardRefund(card);
+
+      const updated = await tx.memberCard.update({
+        where: { id: card.id },
+        data: {
+          status: 3,
+          refundedAt: new Date(),
+          ...(card.remainingTimes !== null ? { remainingTimes: 0 } : {}),
+          ...(card.remainingBalance !== null ? { remainingBalance: new Prisma.Decimal(0) } : {}),
+        },
+      });
+
+      const balance = card.remainingBalance === null ? null : new Prisma.Decimal(card.remainingBalance);
+      const ledger = await tx.entitlementLedger.create({
+        data: {
+          tenantId,
+          storeId: card.storeId ?? null,
+          memberCardId: card.id,
+          memberId: card.userId,
+          type: LedgerType.REFUND,
+          deltaQty: card.remainingTimes !== null && card.remainingTimes !== 0 ? -card.remainingTimes : null,
+          deltaBalance: balance !== null && !balance.isZero() ? balance.negated() : null,
+          balanceQtyAfter: card.remainingTimes === null ? null : 0,
+          balanceAmountAfter: balance === null ? null : new Prisma.Decimal(0),
+          operatorType: 'STAFF',
+          operatorId: operatorId ?? null,
+          remark: reason ? `退卡：${reason}` : '退卡',
+        },
+      });
+
+      return { refundableAmount, card: updated, ledger };
     });
   }
 }

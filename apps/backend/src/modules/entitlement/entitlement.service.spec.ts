@@ -273,4 +273,39 @@ describe('EntitlementService（手术 C：权益流水）', () => {
   it('renewCard：addTimes/extendDays 都没给 → BadRequest', async () => {
     await expect(service.renewCard(5, 9, {}, 11)).rejects.toThrow(BadRequestException);
   });
+  it('refundCard：次卡按实付单价×剩余次数退，状态置 3、次数归零、写 REFUND 流水', async () => {
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, remainingTimes: 7, saleAmount: new Prisma.Decimal(999),
+      paidUnitPrice: null, remainingBalance: null, storeId: 3, frozenUntil: null,
+      template: { type: 'TIMES', times: 10, days: null },
+    });
+
+    const result = await service.refundCard(5, 9, 11, '测试退卡');
+
+    expect(result.refundableAmount.toString()).toBe('699.3');
+    expect(tx.memberCard.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 9 },
+        data: expect.objectContaining({ status: 3, remainingTimes: 0, refundedAt: expect.any(Date) }),
+      }),
+    );
+    expect(tx.entitlementLedger.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ type: 'REFUND', deltaQty: -7, remark: '退卡：测试退卡' }),
+      }),
+    );
+  });
+
+  it('refundCard：已退卡 / 冻结中的卡 → BadRequest', async () => {
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 3, remainingTimes: 0, template: { type: 'TIMES', times: 10 },
+    });
+    await expect(service.refundCard(5, 9, 11)).rejects.toThrow(BadRequestException);
+
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, remainingTimes: 3,
+      frozenUntil: new Date(Date.now() + 86400000), template: { type: 'TIMES', times: 10 },
+    });
+    await expect(service.refundCard(5, 9, 11)).rejects.toThrow(BadRequestException);
+  });
 });

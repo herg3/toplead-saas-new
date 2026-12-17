@@ -35,6 +35,7 @@ import {
   UpdateCardTemplateDto,
   FreezeCardDto,
   RenewCardDto,
+  RefundCardDto,
 } from './dto';
 import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -196,6 +197,19 @@ export class MemberController {
     @CurrentUser('id') operatorId: number,
   ) {
     return this.memberService.renewCard(tenantId, id, dto, operatorId);
+  }
+
+  @Post('card/:id/refund')
+  @ApiBearerAuth()
+  @UseGuards(OwnerAuthGuard)
+  @ApiOperation({ summary: '退卡' })
+  async refundCard(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RefundCardDto,
+    @CurrentUser('id') operatorId: number,
+  ) {
+    return this.memberService.refundCard(tenantId, id, operatorId, dto.reason);
   }
 
   // ==================== 教练分配 ====================

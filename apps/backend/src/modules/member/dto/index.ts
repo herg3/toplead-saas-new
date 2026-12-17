@@ -327,3 +327,10 @@ export class RenewCardDto {
   @Type(() => Number)
   extendDays?: number;
 }
+
+export class RefundCardDto {
+  @ApiPropertyOptional({ description: '退卡原因' })
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}

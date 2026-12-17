@@ -37,6 +37,10 @@ export class MemberService {
   /**
    * 闂備礁鍚嬮崕鎶藉床閼艰翰浜归柛銉ｅ妼椤曡鲸鎱ㄥ鍡楀闁哥姴鎳橀弻娑㈠箳閹垮啯鐣介梺?
    */
+  async refundCard(tenantId: number, cardId: number, operatorId?: number, reason?: string) {
+    return this.entitlementService.refundCard(tenantId, cardId, operatorId, reason);
+  }
+
   async freezeCard(tenantId: number, cardId: number, days: number, operatorId?: number) {
     return this.entitlementService.freezeCard(tenantId, cardId, days, operatorId);
   }
