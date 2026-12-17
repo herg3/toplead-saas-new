@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>小程序 · 选门店 UI 设计稿 v3（对齐现有主题 tokens）</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #ededeb; color: #15170f;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .doc-head { max-width: 1440px; margin: 0 auto; padding: 44px 48px 6px; }
+  .doc-head .eyebrow { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: #6c6a60; }
+  .doc-head h1 { margin: 10px 0 6px; font-size: 28px; letter-spacing: -.02em; }
+  .doc-head p { margin: 0; color: #5d5b52; font-size: 13.5px; line-height: 1.7; max-width: 900px; }
+  .doc-head code { background: #e1dfd8; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+
+  .scheme { max-width: 1440px; margin: 0 auto; padding: 34px 48px 4px; }
+  .scheme__head { display: flex; align-items: baseline; gap: 12px; }
+  .scheme__tag { font-size: 11px; font-weight: 700; letter-spacing: .14em; padding: 4px 10px; border-radius: 999px;
+    background: #15170f; color: #fff; }
+  .scheme__head h2 { font-size: 18px; margin: 0; }
+  .scheme__desc { font-size: 13px; color: #5d5b52; margin: 4px 0 20px; line-height: 1.7; max-width: 900px; }
+  .frames { display: flex; gap: 40px; flex-wrap: wrap; align-items: flex-start; }
+  .frame-col { width: 391px; }
+  .frame-col .cap { font-size: 12px; color: #6c6a60; margin: 0 0 10px 2px; }
+  .frame-col .cap b { color: #15170f; font-weight: 600; }
+  .device { width: 391px; height: 828px; border-radius: 46px; padding: 8px; background: #141414;
+    box-shadow: 0 30px 60px -18px rgba(0,0,0,.45), 0 4px 14px rgba(0,0,0,.18); }
+  .screen { width: 375px; height: 812px; border-radius: 38px; overflow: hidden; position: relative; }
+
+  /* ====== 主题 tokens：与 src/utils/theme-config.ts resolveThemeConfig 一一对应 ====== */
+  .theme-dark {
+    --bg: #131313; --surface: #201f1f; --surface-low: #1c1b1b; --surface-high: #2a2a2a;
+    --text: #e5e2e1; --text-2: #cdc6b7; --muted: #969082;
+    --outline: rgba(75, 70, 59, 0.18); --soft: rgba(215, 198, 144, 0.06);
+    --primary: #d7c690; --secondary: #9f905e; --primary-text: #d7c690;
+    --nav-bg: rgba(20, 19, 19, 0.88);
+    --shadow: 0 8px 32px rgba(0, 0, 0, 0.26);
+    --on-primary: #131313;
+    background: var(--bg); color: var(--text);
+  }
+  .theme-light {
+    --bg: #f2e6d4; --surface: #ffffff; --surface-low: #f5f0e8; --surface-high: #ede5d8;
+    --text: #241e12; --text-2: #5E4C3B; --muted: #8E7966;
+    --outline: rgba(139, 107, 78, 0.14); --soft: rgba(212, 144, 60, 0.10);
+    --primary: #d7c690; --secondary: #9f905e; --primary-text: #7a5a24;
+    --nav-bg: rgba(242, 230, 212, 0.95);
+    --shadow: 0 7px 20px rgba(122, 93, 63, 0.10);
+    --on-primary: #241e12;
+    background: var(--bg); color: var(--text);
+  }
+
+  .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .ic--sm { width: 14px; height: 14px; }
+  .ic--xs { width: 12px; height: 12px; }
+
+  .sbar { height: 44px; padding: 0 24px 0; display: flex; align-items: flex-end; justify-content: space-between;
+    font-size: 12px; font-weight: 600; padding-bottom: 5px; }
+
+  /* glass nav —— 与 pages/user/home 的 glass-nav 同构 */
+  .glass-nav { height: 44px; display: flex; align-items: center; padding: 0 16px; gap: 10px;
+    background: var(--nav-bg); border-bottom: 1px solid var(--outline); position: relative; }
+  .glass-nav__icon { width: 34px; height: 34px; border-radius: 10px; background: var(--soft);
+    display: flex; align-items: center; justify-content: center; color: var(--primary-text); flex: none; }
+  .glass-nav__brand { font-size: 16px; font-weight: 650; letter-spacing: .01em; color: var(--text); }
+  .glass-nav__title { position: absolute; left: 0; right: 0; text-align: center; font-size: 15px; font-weight: 600;
+    color: var(--text); pointer-events: none; }
+  .glass-nav__back { width: 32px; height: 32px; border-radius: 50%; background: var(--soft);
+    display: flex; align-items: center; justify-content: center; color: var(--text); flex: none; }
+  .glass-nav__capsule { margin-left: auto; width: 70px; height: 28px; border-radius: 14px;
+    border: 1px solid var(--outline); background: var(--surface-low); }
+
+  .body { padding: 14px 16px 0; }
+
+  /* 品牌头部 */
+  .brand { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%); color: var(--on-primary);
+    box-shadow: var(--shadow); }
+  .brand__icon { width: 46px; height: 46px; border-radius: 14px; background: rgba(0,0,0,.14);
+    display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; }
+  .brand__name { font-size: 19px; font-weight: 750; letter-spacing: -.01em; line-height: 1.2; }
+  .brand__sub { margin-top: 3px; font-size: 12px; opacity: .78; }
+  .brand__switch { margin-left: auto; font-size: 12px; font-weight: 600; opacity: .85;
+    display: flex; align-items: center; gap: 2px; }
+
+  .list-label { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 2px 10px; }
+  .list-label .t { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .list-label .sort { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 3px; }
+
+  .store { display: flex; gap: 12px; align-items: center; padding: 12px 13px; border-radius: 18px;
+    background: var(--surface-low); border: 1px solid var(--outline); margin-bottom: 10px; }
+  .store__icon { width: 44px; height: 44px; border-radius: 13px; flex: none;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 750;
+    background: var(--soft); color: var(--primary-text); }
+  .store__main { flex: 1; min-width: 0; }
+  .store__row1 { display: flex; align-items: center; gap: 7px; }
+  .store__name { font-size: 15.5px; font-weight: 650; color: var(--text); }
+  .badge { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; border-radius: 999px;
+    color: var(--primary-text); background: var(--soft); border: 1px solid var(--outline); flex: none; }
+  .store__meta { margin-top: 4px; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .store__meta--dim { color: var(--muted); opacity: .85; }
+  .store__radio { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--outline); flex: none;
+    display: flex; align-items: center; justify-content: center; color: transparent; }
+  .store--on { border-color: var(--primary-text); background: var(--surface); box-shadow: var(--shadow); }
+  .store--on .store__radio { background: var(--primary-text); border-color: var(--primary-text); color: var(--on-primary); }
+
+  .foot { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 16px 28px;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 0%, var(--bg) 42%); }
+  .theme-light .foot { background: linear-gradient(180deg, rgba(242,230,212,0) 0%, var(--bg) 42%); }
+  .cta { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-size: 15.5px; font-weight: 700; color: var(--on-primary);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    box-shadow: var(--shadow); }
+  .hint { margin-top: 10px; text-align: center; font-size: 11.5px; color: var(--muted); }
+
+  /* 首页 */
+  .home-hero { margin: 12px 16px 0; height: 150px; border-radius: 20px; overflow: hidden; position: relative;
+    background: var(--surface-high); border: 1px solid var(--outline); padding: 16px; box-shadow: var(--shadow); }
+  .home-hero__label { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .home-hero__title { margin-top: 8px; font-size: 19px; font-weight: 750; color: var(--text); letter-spacing: -.01em; }
+  .home-hero__sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
+  .home-hero__glow { position: absolute; right: -40px; top: -50px; width: 170px; height: 170px; border-radius: 50%;
+    background: radial-gradient(circle, var(--soft) 0%, rgba(0,0,0,0) 70%); }
+  /* 首页顶部门店胶囊 */
+  .store-pill { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--outline); box-shadow: var(--shadow);
+    font-size: 13px; font-weight: 650; color: var(--text); }
+  .store-pill .ic { color: var(--primary-text); }
+  .store-pill .chev { color: var(--muted); margin-left: 1px; }
+  .pill-row { padding: 12px 16px 0; }
+  .home-line { margin: 12px 16px 0; height: 12px; border-radius: 6px; background: var(--surface-low); }
+  .home-line--s { width: 55%; }
+
+  .mask { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--surface);
+    border-radius: 24px 24px 0 0; padding: 10px 0 0; box-shadow: 0 -18px 40px rgba(0,0,0,.3); }
+  .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--surface-high); margin: 0 auto 12px; }
+  .sheet-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 18px 10px; }
+  .sheet-title { font-size: 17px; font-weight: 750; color: var(--text); }
+  .sheet-sub { font-size: 12px; color: var(--muted); }
+  .sheet .store { margin: 0 14px 8px; padding: 11px 12px; }
+  .sheet .store__icon { width: 40px; height: 40px; border-radius: 12px; font-size: 15px; }
+  .sheet-foot { padding: 8px 16px 24px; }
+
+  /* 说明区 */
+  .notes { max-width: 1440px; margin: 0 auto; padding: 30px 48px 64px; }
+  .notes h3 { font-size: 15px; margin: 24px 0 10px; }
+  .tok-table { border-collapse: collapse; font-size: 12.5px; width: 100%; max-width: 980px; }
+  .tok-table td, .tok-table th { text-align: left; padding: 7px 12px; border-bottom: 1px solid #dcdad3; }
+  .tok-table th { font-weight: 600; }
+  .tok-table code { background: #e3e1da; padding: 1px 5px; border-radius: 4px; }
+  .notes p { font-size: 13px; line-height: 1.75; color: #55534a; max-width: 900px; }
+  .notes li { font-size: 13px; line-height: 1.8; color: #55534a; }
+</style>
+</head>
+
+<body>
+
+<!-- 内联 SVG（与 AppIcon.vue 同一套 24 视窗 / stroke 2 线性图标） -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-5.6-7-11a7 7 0 1114 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.4 4.4L19 7.5"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M7 20l-4-3M7 4l4 3M17 20V4M17 4l4 3M17 20l-4-3"/></symbol>
+</svg>
+
+<div class="doc-head">
+  <div class="eyebrow">Surgery B · MiniProgram · Store Select · v3</div>
+  <h1>选门店 · UI 设计稿 v3（对齐现有主题 tokens）</h1>
+  <p>
+    看了现有小程序：<code>pages/user/home</code> 的 glass-nav / hero / membership 渐变卡 / grid 卡，
+    还有 <code>pages/tenant-select</code> 的大纲；配色与圆角必须来自 <code>utils/theme-config.ts</code> 的
+    <code>resolveThemeConfig</code>（双主题：<b>深色为默认</b> <code>#131313 + #d7c690</code>，浅色 <code>#f2e6d4 + #d7c690</code>），
+    而不是上一稿里我自造的调色板。这一版所有颜色都写成 CSS 变量，与 <code>--primary-color / --surface-low-color / --text-muted …</code> 一一对应，
+    实现时跟随 <code>themeConfig</code> 自动切换。
+  </p>
+</div>
+
+<!-- ============ 深色主题（默认） ============ -->
+<section class="scheme">
+  <div class="scheme__head"><span class="scheme__tag">默认主题</span><h2>深色 · themeConfig.isDark = true</h2></div>
+  <p class="scheme__desc">bg #131313 · surface #201f1f · surface-low #1c1b1b · text #e5e2e1 · muted #969082 · primary #d7c690 · secondary #9f905e</p>
+  <div class="frames">
+
+    <div class="frame-col">
+      <p class="cap"><b>② 选门店</b> · 新增页面（从租户/品牌进入后的门店列表）</p>
+      <div class="device">
+        <div class="screen theme-dark">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="glass-nav">
+            <div class="glass-nav__back"><svg class="ic"><use href="#i-back"/></svg></div>
+            <div class="glass-nav__icon"><svg class="ic"><use href="#i-pin"/></svg></div>
+            <span class="glass-nav__brand">选择门店</span>
+            <span class="glass-nav__capsule"></span>
+          </div>
+
+          <div class="body">
+            <div class="brand">
+              <div class="brand__icon">星</div>
+              <div>
+                <div class="brand__name">星辰健身</div>
+                <div class="brand__sub">3 家门店 · 西安</div>
+              </div>
+              <div class="brand__switch">切换品牌 <svg class="ic ic--xs"><use href="#i-chev"/></svg></div>
+            </div>
+
+            <div class="list-label">
+              <span class="t">选择就近门店</span>
+              <span class="sort"><svg class="ic ic--xs"><use href="#i-sort"/></svg> 距离优先</span>
+            </div>
+
+            <div class="store store--on">
+              <div class="store__icon">高</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">高新店</span><span class="badge">最近</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 · 1.2km</div>
+                <div class="store__meta store__meta--dim"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 22:00</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+
+            <div class="store">
+              <div class="store__icon">曲</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">曲江店</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 · 4.6km</div>
+                <div class="store__meta store__meta--dim"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 09:00 – 22:00</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+
+            <div class="store">
+              <div class="store__icon">经</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">经开店</span><span class="badge">上次来过</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 · 6.1km</div>
+                <div class="store__meta store__meta--dim"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 21:30</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+          </div>
+
+          <div class="foot">
+            <div class="cta">进入 高新店</div>
+            <div class="hint">进入后可在首页随时切换门店</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame-col">
+      <p class="cap"><b>③ 首页 · 门店切换</b> · 首页顶部胶囊 + 底部弹层</p>
+      <div class="device">
+        <div class="screen theme-dark">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="glass-nav">
+            <div class="glass-nav__icon"><svg class="ic"><use href="#i-pin"/></svg></div>
+            <span class="glass-nav__brand">星辰健身 · 高新店</span>
+            <span class="glass-nav__capsule"></span>
+          </div>
+
+          <div class="pill-row">
+            <span class="store-pill"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 高新店 <svg class="ic ic--xs chev"><use href="#i-chev"/></svg></span>
+          </div>
+          <div class="home-hero">
+            <div class="home-hero__glow"></div>
+            <div class="home-hero__label">TODAY</div>
+            <div class="home-hero__title">星辰健身 · 高新店</div>
+            <div class="home-hero__sub">高新区科技路 12 号 · 营业至 22:00</div>
+          </div>
+          <div class="home-line"></div>
+          <div class="home-line"></div>
+          <div class="home-line home-line--s"></div>
+
+          <div class="mask"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="sheet-head">
+              <span class="sheet-title">切换门店</span>
+              <span class="sheet-sub">星辰健身 · 3 家门店</span>
+            </div>
+            <div class="store store--on">
+              <div class="store__icon">高</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">高新店</span><span class="badge">当前</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 · 1.2km</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+            <div class="store">
+              <div class="store__icon">曲</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">曲江店</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 · 4.6km</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+            <div class="store">
+              <div class="store__icon">经</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">经开店</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 · 6.1km</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+            <div class="sheet-foot"><div class="cta">切换到 曲江店</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 浅色主题 ============ -->
+<section class="scheme">
+  <div class="scheme__head"><span class="scheme__tag">浅色主题</span><h2>浅色 · themeConfig.isDark = false</h2></div>
+  <p class="scheme__desc">bg #f2e6d4 · surface #ffffff · surface-low #f5f0e8 · surface-high #ede5d8 · text #241e12 · text-2 #5E4C3B · muted #8E7966 · primary #d7c690 · secondary #9f905e · primaryText #7a5a24</p>
+  <div class="frames">
+
+    <div class="frame-col">
+      <p class="cap"><b>② 选门店</b> · 浅色</p>
+      <div class="device">
+        <div class="screen theme-light">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="glass-nav">
+            <div class="glass-nav__back" style="color:#241e12"><svg class="ic"><use href="#i-back"/></svg></div>
+            <div class="glass-nav__icon"><svg class="ic"><use href="#i-pin"/></svg></div>
+            <span class="glass-nav__brand">选择门店</span>
+            <span class="glass-nav__capsule"></span>
+          </div>
+
+          <div class="body">
+            <div class="brand">
+              <div class="brand__icon">星</div>
+              <div>
+                <div class="brand__name">星辰健身</div>
+                <div class="brand__sub">3 家门店 · 西安</div>
+              </div>
+              <div class="brand__switch">切换品牌 <svg class="ic ic--xs"><use href="#i-chev"/></svg></div>
+            </div>
+
+            <div class="list-label">
+              <span class="t">选择就近门店</span>
+              <span class="sort"><svg class="ic ic--xs"><use href="#i-sort"/></svg> 距离优先</span>
+            </div>
+
+            <div class="store store--on">
+              <div class="store__icon">高</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">高新店</span><span class="badge">最近</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 · 1.2km</div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 22:00</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+
+            <div class="store">
+              <div class="store__icon">曲</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">曲江店</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 · 4.6km</div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 09:00 – 22:00</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+
+            <div class="store">
+              <div class="store__icon">经</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">经开店</span><span class="badge">上次来过</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 · 6.1km</div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-clock"/></svg> 今日 10:00 – 21:30</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+          </div>
+
+          <div class="foot">
+            <div class="cta">进入 高新店</div>
+            <div class="hint">进入后可在首页随时切换门店</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="frame-col">
+      <p class="cap"><b>③ 首页 · 门店切换</b> · 浅色</p>
+      <div class="device">
+        <div class="screen theme-light">
+          <div class="sbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+          <div class="glass-nav">
+            <div class="glass-nav__icon"><svg class="ic"><use href="#i-pin"/></svg></div>
+            <span class="glass-nav__brand">星辰健身 · 高新店</span>
+            <span class="glass-nav__capsule"></span>
+          </div>
+
+          <div class="pill-row">
+            <span class="store-pill"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 高新店 <svg class="ic ic--xs chev"><use href="#i-chev"/></svg></span>
+          </div>
+          <div class="home-hero">
+            <div class="home-hero__glow"></div>
+            <div class="home-hero__label">TODAY</div>
+            <div class="home-hero__title">星辰健身 · 高新店</div>
+            <div class="home-hero__sub">高新区科技路 12 号 · 营业至 22:00</div>
+          </div>
+          <div class="home-line"></div>
+          <div class="home-line"></div>
+          <div class="home-line home-line--s"></div>
+
+          <div class="mask"></div>
+          <div class="sheet">
+            <div class="grab"></div>
+            <div class="sheet-head">
+              <span class="sheet-title">切换门店</span>
+              <span class="sheet-sub">星辰健身 · 3 家门店</span>
+            </div>
+            <div class="store store--on">
+              <div class="store__icon">高</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">高新店</span><span class="badge">当前</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 科技路 12 号 · 1.2km</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+            <div class="store">
+              <div class="store__icon">曲</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">曲江店</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 雁南一路 88 号 · 4.6km</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+            <div class="store">
+              <div class="store__icon">经</div>
+              <div class="store__main">
+                <div class="store__row1"><span class="store__name">经开店</span></div>
+                <div class="store__meta"><svg class="ic ic--sm"><use href="#i-pin"/></svg> 凤城八路 3 号 · 6.1km</div>
+              </div>
+              <div class="store__radio"><svg class="ic ic--sm"><use href="#i-check"/></svg></div>
+            </div>
+            <div class="sheet-foot"><div class="cta">切换到 曲江店</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 说明 ============ -->
+<div class="notes">
+  <h3>与现有设计系统对齐</h3>
+  <table class="tok-table">
+    <tr><th>设计稿变量</th><th>theme-config.ts 字段</th><th>深色（默认）</th><th>浅色</th></tr>
+    <tr><td><code>--bg</code></td><td>bgColor</td><td>#131313</td><td>#f2e6d4</td></tr>
+    <tr><td><code>--surface / --surface-low / --surface-high</code></td><td>surfaceColor / surfaceLowColor / surfaceHighColor</td><td>#201f1f / #1c1b1b / #2a2a2a</td><td>#ffffff / #f5f0e8 / #ede5d8</td></tr>
+    <tr><td><code>--text / --text-2 / --muted</code></td><td>textColor / textSecondaryColor / textMutedColor</td><td>#e5e2e1 / #cdc6b7 / #969082</td><td>#241e12 / #5E4C3B / #8E7966</td></tr>
+    <tr><td><code>--primary / --secondary</code></td><td>primaryColor / secondaryColor</td><td>#d7c690 / #9f905e</td><td>#d7c690 / #9f905e</td></tr>
+    <tr><td><code>--primary-text</code></td><td>primaryTextColor</td><td>#d7c690</td><td>#7a5a24</td></tr>
+    <tr><td><code>--outline / --soft</code></td><td>outlineColor / softFillColor</td><td>rgba(75,70,59,.18) / rgba(215,198,144,.06)</td><td>rgba(139,107,78,.14) / rgba(212,144,60,.10)</td></tr>
+    <tr><td><code>--nav-bg</code></td><td>navBgColor</td><td>rgba(20,19,19,.88)</td><td>rgba(242,230,212,.95)</td></tr>
+  </table>
+
+  <h3>组件复用</h3>
+  <ul>
+    <li><b>顶部导航</b>：复用 <code>pages/user/home</code> 的 <code>glass-nav</code> 结构（<code>glass-nav__icon</code> 的 softFill 方块 + 品牌字）；返回按钮沿用现有 32px 圆形。</li>
+    <li><b>图标</b>：全部用 <code>components/AppIcon.vue</code> 已有图标名：<code>location / clock / check / back / arrow-right / chevron-right</code>（这些在 AppIcon.vue 里都有；排序图标 AppIcon 没有，实现时用现成的 <code>filter</code> 或补一个）。不用 emoji。</li>
+    <li><b>按钮</b>：主 CTA = <code>ThemeButton</code> 主色渐变 <code>linear-gradient(135deg, primaryColor, secondaryColor)</code> + 深字（<code>#131313 / #241e12</code>）。</li>
+    <li><b>品牌头</b>：与首页 <code>membership</code> 卡同款渐变（primary → secondary）；徽标/选中描边用 <code>primaryTextColor</code>（深色 #d7c690 / 浅色 #7a5a24）。</li>
+    <li><b>门店卡片</b>：<code>surfaceLowColor</code> 底 + <code>outlineColor</code> 1px 描边 + 18px 圆角（与首页 grid 卡一致）。</li>
+  </ul>
+
+  <h3>交互（两主题相同）</h3>
+  <ul>
+    <li>tenant-select 选中品牌 → 该品牌 &gt;1 家门店进「选门店」，只有 1 家则跳过直接进首页；扫码直接进对应门店。</li>
+    <li>选门店页：默认选最近/上次选的店；底部按钮文案联动「进入 高新店」；进入后 <code>tenantId + storeId</code> 落本地。</li>
+    <li>首页：glass-nav 品牌名显示当前店；顶部胶囊点开底部 sheet 切换（当前店带「当前」徽标）；切换后 toast「已切换到 曲江店」。</li>
+    <li>状态：加载（骨架 3 卡）/ 失败（重试）/ 空（该品牌暂无营业门店）/ 单店直进。</li>
+  </ul>
+  <p>说明：本稿是静态 HTML，只作评审用；确认后按这些 token 与 AppIcon / glass-nav / ThemeButton 组件改 <code>apps\mini-program</code>（新增 store-select 页 + 改 tenant-select 的跳转 + 首页胶囊与 sheet）。</p>
+</div>
+
+</body>
+</html>
