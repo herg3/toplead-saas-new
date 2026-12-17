@@ -7,6 +7,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { RedisModule } from './common/redis/redis.module';
 
 // 模块
@@ -25,6 +26,7 @@ import { HealthModule } from './modules/health/health.module';
 import { ServiceModule } from './modules/service/service.module';
 import { StoreModule } from './modules/store/store.module';
 import { EntitlementModule } from './modules/entitlement/entitlement.module';
+import { JobsModule } from './jobs/jobs.module';
 import { PlatformModule } from './modules/platform/platform.module';
 import { CouponModule } from './modules/coupon/coupon.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
@@ -59,6 +61,8 @@ import { validateEnv } from './config/env.validation';
       },
     ]),
 
+    ScheduleModule.forRoot(),
+
     // 业务模块
     RedisModule,
     PrismaModule,
@@ -76,6 +80,7 @@ import { validateEnv } from './config/env.validation';
     ServiceModule,
     StoreModule,
     EntitlementModule,
+    JobsModule,
     PlatformModule,
     CouponModule,
     FeedbackModule,
