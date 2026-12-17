@@ -31,8 +31,15 @@ export class BookingController {
   @Get()
   @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '获取预约列表' })
-  async findAll(@TenantId() tenantId: number, @Query() query: QueryBookingDto) {
-    return this.bookingService.findAll(tenantId, query);
+  async findAll(
+    @TenantId() tenantId: number,
+    @Query() query: QueryBookingDto,
+    @CurrentUser() user?: { role?: string; storeId?: number },
+  ) {
+    // 店长只能看本店：强制覆盖 query 里的 storeId
+    const effectiveQuery =
+      user?.role === 'MANAGER' ? { ...query, storeId: user.storeId ?? -1 } : query;
+    return this.bookingService.findAll(tenantId, effectiveQuery);
   }
 
   @Get('today-stats')

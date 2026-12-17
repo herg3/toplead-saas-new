@@ -13,7 +13,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { TenantId } from '../../common/decorators/tenant.decorator';
-import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
+import { StaffAuthGuard, StaffRoles } from '../../common/guards/staff-auth.guard';
 import {
   CreateScheduleSeriesRuleDto,
   CreateScheduleExceptionDto,
@@ -26,7 +26,8 @@ import { ScheduleSeriesRuleService } from './schedule-series-rule.service';
 
 @ApiTags('schedule-series-rule')
 @Controller('course')
-@UseGuards(OwnerAuthGuard)
+@UseGuards(StaffAuthGuard)
+@StaffRoles('OWNER', 'MANAGER')
 @ApiBearerAuth()
 export class ScheduleSeriesRuleController {
   constructor(

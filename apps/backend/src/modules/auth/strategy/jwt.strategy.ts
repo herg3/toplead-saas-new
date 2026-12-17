@@ -38,6 +38,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     let tenantId: number | undefined;
+    let storeId: number | undefined;
 
     if (user.role !== 'PLATFORM') {
       // 手术 A：tenantId 只来自 JWT payload，并校验该用户确实绑定了这个租户
@@ -54,6 +55,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       }
 
       tenantId = payload.tenantId;
+      storeId = membership.storeId ?? undefined;
     }
 
     return {
@@ -63,6 +65,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       avatar: user.avatar,
       role: user.role,
       tenantId,
+      storeId,
     };
   }
 }
