@@ -71,6 +71,23 @@ async function main() {
     create: { tenantId: tenant.id, userId: owner.id, role: UserRole.OWNER, storeId: store.id },
   });
 
+  // 4) 店长 manager / 123456、前台 front / 123456（PRD §2.2 三角色）
+  for (const [phone, role] of [
+    ['manager', UserRole.MANAGER],
+    ['front', UserRole.FRONT_DESK],
+  ] as const) {
+    const staffUser = await prisma.user.upsert({
+      where: { phone },
+      update: { password, role, status: 1, nickname: phone },
+      create: { phone, nickname: phone, password, role, status: 1 },
+    });
+    await prisma.tenantUser.upsert({
+      where: { tenantId_userId: { tenantId: tenant.id, userId: staffUser.id } },
+      update: { role, storeId: store.id },
+      create: { tenantId: tenant.id, userId: staffUser.id, role, storeId: store.id },
+    });
+  }
+
   console.log(
     JSON.stringify({ adminId: admin.id, tenantId: tenant.id, storeId: store.id, ownerId: owner.id }),
   );

@@ -23,19 +23,19 @@ const routes: RouteRecordRaw[] = [
         path: 'member',
         name: 'Member',
         component: () => import('@/views/member/index.vue'),
-        meta: { title: '会员管理', icon: 'User', roles: ['OWNER'] },
+        meta: { title: '会员管理', icon: 'User', roles: ['OWNER', 'MANAGER', 'FRONT_DESK'] },
       },
       {
         path: 'member/:id',
         name: 'MemberDetail',
         component: () => import('@/views/member/detail.vue'),
-        meta: { title: '会员详情', hidden: true, roles: ['OWNER'] },
+        meta: { title: '会员详情', hidden: true, roles: ['OWNER', 'MANAGER', 'FRONT_DESK'] },
       },
       {
         path: 'card',
         name: 'Card',
         component: () => import('@/views/card/index.vue'),
-        meta: { title: '会员卡管理', icon: 'Wallet', roles: ['OWNER'] },
+        meta: { title: '会员卡管理', icon: 'Wallet', roles: ['OWNER', 'MANAGER', 'FRONT_DESK'] },
       },
       {
         path: 'course',
@@ -47,13 +47,13 @@ const routes: RouteRecordRaw[] = [
         path: 'schedule-rules',
         name: 'ScheduleRules',
         component: () => import('@/views/schedule-rules/index.vue'),
-        meta: { title: '固定排课规则', icon: 'Calendar', roles: ['OWNER'] },
+        meta: { title: '固定排课规则', icon: 'Calendar', roles: ['OWNER', 'MANAGER'] },
       },
       {
         path: 'schedule-dashboard',
         name: 'ScheduleDashboard',
         component: () => import('@/views/schedule-dashboard/index.vue'),
-        meta: { title: '排课驾驶舱', icon: 'DataAnalysis', roles: ['OWNER'] },
+        meta: { title: '排课驾驶舱', icon: 'DataAnalysis', roles: ['OWNER', 'MANAGER'] },
       },
       {
         path: 'coach',
@@ -71,13 +71,13 @@ const routes: RouteRecordRaw[] = [
         path: 'coach/schedule-change-requests',
         name: 'CoachScheduleChangeRequests',
         component: () => import('@/views/coach/schedule-change-requests.vue'),
-        meta: { title: '调课申请', icon: 'Switch', roles: ['OWNER'] },
+        meta: { title: '调课申请', icon: 'Switch', roles: ['OWNER', 'MANAGER'] },
       },
       {
         path: 'order',
         name: 'Order',
         component: () => import('@/views/order/index.vue'),
-        meta: { title: '订单管理', icon: 'ShoppingCart', roles: ['OWNER'] },
+        meta: { title: '订单管理', icon: 'ShoppingCart', roles: ['OWNER', 'MANAGER', 'FRONT_DESK'] },
       },
       {
         path: 'activity',
@@ -89,7 +89,7 @@ const routes: RouteRecordRaw[] = [
         path: 'training-record',
         name: 'TrainingRecord',
         component: () => import('@/views/training-record/index.vue'),
-        meta: { title: '训练档案', icon: 'Document', roles: ['OWNER'] },
+        meta: { title: '训练档案', icon: 'Document', roles: ['OWNER', 'MANAGER', 'FRONT_DESK'] },
       },
       {
         path: 'finance',
@@ -125,7 +125,7 @@ const routes: RouteRecordRaw[] = [
         path: 'feedback',
         name: 'Feedback',
         component: () => import('@/views/feedback/index.vue'),
-        meta: { title: '意见反馈', icon: 'ChatDotSquare', roles: ['OWNER'] },
+        meta: { title: '意见反馈', icon: 'ChatDotSquare', roles: ['OWNER', 'MANAGER', 'FRONT_DESK'] },
       },
       {
         path: 'withdraw',

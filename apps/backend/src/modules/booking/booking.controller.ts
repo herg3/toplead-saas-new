@@ -17,7 +17,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { BookingService } from './booking.service';
 import { QueryBookingDto, CreateBookingDto, CancelBookingDto, VerifyBookingDto } from './dto';
-import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
+import { StaffAuthGuard } from '../../common/guards/staff-auth.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { TenantId } from '../../common/decorators/tenant.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -29,14 +29,14 @@ export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 
   @Get()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '获取预约列表' })
   async findAll(@TenantId() tenantId: number, @Query() query: QueryBookingDto) {
     return this.bookingService.findAll(tenantId, query);
   }
 
   @Get('today-stats')
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '获取今日预约统计' })
   async getTodayStats(@TenantId() tenantId: number) {
     return this.bookingService.getTodayStats(tenantId);
@@ -102,7 +102,7 @@ export class BookingController {
   }
 
   @Put(':id/no-show')
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '标记缺席' })
   async markNoShow(
     @TenantId() tenantId: number,
@@ -112,7 +112,7 @@ export class BookingController {
   }
 
   @Put(':id/complete')
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '标记完成' })
   async markComplete(
     @TenantId() tenantId: number,

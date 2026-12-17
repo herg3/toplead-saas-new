@@ -239,7 +239,10 @@ const allMenuRoutes = getMenuRoutes()
 const menuRoutes = computed(() =>
   allMenuRoutes.filter((item) => {
     const feature = item.meta?.feature as string | undefined
-    return !feature || tenantFeatures.value[feature] === true
+    if (feature && tenantFeatures.value[feature] !== true) return false
+    const roles = item.meta?.roles as string[] | undefined
+    if (roles && roles.length > 0 && !userStore.hasPermission(roles)) return false
+    return true
   })
 )
 

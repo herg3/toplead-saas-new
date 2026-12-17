@@ -97,7 +97,7 @@ export class MemberController {
 
   @Get()
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '获取会员列表' })
   async findAll(@TenantId() tenantId: number, @Query() query: QueryMemberDto) {
     return this.memberService.findAll(tenantId, query);
@@ -105,7 +105,7 @@ export class MemberController {
 
   @Get('expiring')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '获取即将到期会员' })
   async getExpiringMembers(
     @TenantId() tenantId: number,
@@ -116,7 +116,7 @@ export class MemberController {
 
   @Get(':id(\\d+)')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '获取会员详情' })
   async findOne(
     @TenantId() tenantId: number,
@@ -127,7 +127,7 @@ export class MemberController {
 
   @Put(':id(\\d+)')
   @ApiBearerAuth()
-  @UseGuards(OwnerAuthGuard)
+  @UseGuards(StaffAuthGuard)
   @ApiOperation({ summary: '更新会员信息' })
   async update(
     @TenantId() tenantId: number,
