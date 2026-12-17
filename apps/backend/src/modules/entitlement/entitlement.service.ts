@@ -100,4 +100,149 @@ export class EntitlementService {
       },
     });
   }
+
+  /** 冻结会员卡：只对正常状态（status=1）；单次 1-30 天；年度累计 ≤ 60 天 */
+  async freezeCard(tenantId: number, memberCardId: number, days: number, operatorId?: number) {
+    if (!Number.isInteger(days) || days <= 0 || days > 30) {
+      throw new BadRequestException('单次冻结天数需在 1-30 天之间');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const card = await tx.memberCard.findFirst({ where: { id: memberCardId, tenantId } });
+      if (!card) {
+        throw new NotFoundException('会员卡不存在');
+      }
+      if (card.status !== 1) {
+        throw new BadRequestException('只有正常状态的会员卡可以冻结');
+      }
+      if (card.frozenUntil && card.frozenUntil.getTime() > Date.now()) {
+        throw new BadRequestException('会员卡已在冻结中');
+      }
+      if ((card.frozenDaysUsed ?? 0) + days > 60) {
+        throw new BadRequestException('年度累计冻结天数不能超过 60 天');
+      }
+
+      const fromDate = new Date();
+      const toDate = new Date(fromDate.getTime() + days * 24 * 3600 * 1000);
+
+      await tx.memberCard.update({
+        where: { id: card.id },
+        data: { frozenUntil: toDate, frozenDaysUsed: (card.frozenDaysUsed ?? 0) + days },
+      });
+      await tx.cardFreezeLog.create({
+        data: {
+          tenantId,
+          memberCardId: card.id,
+          fromDate,
+          toDate,
+          days,
+          operatorId: operatorId ?? null,
+        },
+      });
+
+      return tx.entitlementLedger.create({
+        data: {
+          tenantId,
+          storeId: card.storeId ?? null,
+          memberCardId: card.id,
+          memberId: card.userId,
+          type: LedgerType.FREEZE,
+          deltaQty: null,
+          deltaBalance: null,
+          balanceQtyAfter: card.remainingTimes,
+          balanceAmountAfter: card.remainingBalance,
+          operatorType: 'STAFF',
+          operatorId: operatorId ?? null,
+          remark: `冻结 ${days} 天`,
+        },
+      });
+    });
+  }
+
+  /** 解冻：清 frozenUntil，有效期顺延剩余冻结时长 */
+  async unfreezeCard(tenantId: number, memberCardId: number, operatorId?: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const card = await tx.memberCard.findFirst({ where: { id: memberCardId, tenantId } });
+      if (!card) {
+        throw new NotFoundException('会员卡不存在');
+      }
+      if (!card.frozenUntil || card.frozenUntil.getTime() <= Date.now()) {
+        throw new BadRequestException('会员卡未在冻结中');
+      }
+
+      const remainingMs = card.frozenUntil.getTime() - Date.now();
+      const nextExpiredAt = card.expiredAt
+        ? new Date(card.expiredAt.getTime() + remainingMs)
+        : null;
+
+      await tx.memberCard.update({
+        where: { id: card.id },
+        data: {
+          frozenUntil: null,
+          ...(nextExpiredAt ? { expiredAt: nextExpiredAt } : {}),
+        },
+      });
+
+      return tx.entitlementLedger.create({
+        data: {
+          tenantId,
+          storeId: card.storeId ?? null,
+          memberCardId: card.id,
+          memberId: card.userId,
+          type: LedgerType.UNFREEZE,
+          deltaQty: null,
+          deltaBalance: null,
+          balanceQtyAfter: card.remainingTimes,
+          balanceAmountAfter: card.remainingBalance,
+          operatorType: 'STAFF',
+          operatorId: operatorId ?? null,
+          remark: '解冻，有效期顺延',
+        },
+      });
+    });
+  }
+
+  /** 续费：次卡加次数（RENEW 流水）；期限卡延长有效期（extendDays） */
+  async renewCard(
+    tenantId: number,
+    memberCardId: number,
+    opts: { addTimes?: number; extendDays?: number; idempotencyKey?: string },
+    operatorId?: number,
+  ) {
+    const addTimes = opts.addTimes ?? 0;
+    const extendDays = opts.extendDays ?? 0;
+    if (addTimes <= 0 && extendDays <= 0) {
+      throw new BadRequestException('续费需指定 addTimes 或 extendDays');
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const card = await tx.memberCard.findFirst({ where: { id: memberCardId, tenantId } });
+      if (!card) {
+        throw new NotFoundException('会员卡不存在');
+      }
+
+      const ledger = await this.applyInTransaction(tx, {
+        tenantId,
+        memberCardId: card.id,
+        memberId: card.userId,
+        type: LedgerType.RENEW,
+        deltaQty: addTimes,
+        idempotencyKey: opts.idempotencyKey,
+        operatorType: 'STAFF',
+        operatorId,
+        remark: extendDays > 0 ? `续费 +${extendDays} 天` : `续费 +${addTimes} 次`,
+      });
+
+      if (extendDays > 0) {
+        const base =
+          card.expiredAt && card.expiredAt.getTime() > Date.now() ? card.expiredAt : new Date();
+        await tx.memberCard.update({
+          where: { id: card.id },
+          data: { expiredAt: new Date(base.getTime() + extendDays * 24 * 3600 * 1000) },
+        });
+      }
+
+      return ledger;
+    });
+  }
 }

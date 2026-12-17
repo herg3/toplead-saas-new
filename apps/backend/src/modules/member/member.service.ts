@@ -37,6 +37,23 @@ export class MemberService {
   /**
    * 闂備礁鍚嬮崕鎶藉床閼艰翰浜归柛銉ｅ妼椤曡鲸鎱ㄥ鍡楀闁哥姴鎳橀弻娑㈠箳閹垮啯鐣介梺?
    */
+  async freezeCard(tenantId: number, cardId: number, days: number, operatorId?: number) {
+    return this.entitlementService.freezeCard(tenantId, cardId, days, operatorId);
+  }
+
+  async unfreezeCard(tenantId: number, cardId: number, operatorId?: number) {
+    return this.entitlementService.unfreezeCard(tenantId, cardId, operatorId);
+  }
+
+  async renewCard(
+    tenantId: number,
+    cardId: number,
+    opts: { addTimes?: number; extendDays?: number; idempotencyKey?: string },
+    operatorId?: number,
+  ) {
+    return this.entitlementService.renewCard(tenantId, cardId, opts, operatorId);
+  }
+
   async findAll(tenantId: number, query: QueryMemberDto) {
     const { keyword, status, cardStatus, hasCard, expiringDays, page = 1, pageSize = 20 } = query;
     const skip = (page - 1) * pageSize;

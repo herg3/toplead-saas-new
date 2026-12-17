@@ -300,3 +300,30 @@ export class UpdateCardTemplateDto {
   @Type(() => Number)
   commissionAmount?: number;
 }
+
+// ==================== 会员卡生命周期 DTO ====================
+
+export class FreezeCardDto {
+  @ApiProperty({ description: '冻结天数（1-30）' })
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  @Type(() => Number)
+  days: number;
+}
+
+export class RenewCardDto {
+  @ApiPropertyOptional({ description: '增加次数（次卡）' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  addTimes?: number;
+
+  @ApiPropertyOptional({ description: '延长天数（期限卡）' })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Type(() => Number)
+  extendDays?: number;
+}

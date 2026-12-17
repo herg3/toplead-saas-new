@@ -33,6 +33,8 @@ import {
   QueryCardTemplateDto,
   CreateCardTemplateDto,
   UpdateCardTemplateDto,
+  FreezeCardDto,
+  RenewCardDto,
 } from './dto';
 import { OwnerAuthGuard } from '../../common/guards/owner-auth.guard';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -156,6 +158,44 @@ export class MemberController {
     @Body() dto: UpdateMemberCardDto
   ) {
     return this.memberService.updateMemberCard(tenantId, id, dto);
+  }
+
+  @Post('card/:id/freeze')
+  @ApiBearerAuth()
+  @UseGuards(OwnerAuthGuard)
+  @ApiOperation({ summary: '冻结会员卡' })
+  async freezeCard(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: FreezeCardDto,
+    @CurrentUser('id') operatorId: number,
+  ) {
+    return this.memberService.freezeCard(tenantId, id, dto.days, operatorId);
+  }
+
+  @Post('card/:id/unfreeze')
+  @ApiBearerAuth()
+  @UseGuards(OwnerAuthGuard)
+  @ApiOperation({ summary: '解冻会员卡' })
+  async unfreezeCard(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentUser('id') operatorId: number,
+  ) {
+    return this.memberService.unfreezeCard(tenantId, id, operatorId);
+  }
+
+  @Post('card/:id/renew')
+  @ApiBearerAuth()
+  @UseGuards(OwnerAuthGuard)
+  @ApiOperation({ summary: '续费会员卡' })
+  async renewCard(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: RenewCardDto,
+    @CurrentUser('id') operatorId: number,
+  ) {
+    return this.memberService.renewCard(tenantId, id, dto, operatorId);
   }
 
   // ==================== 教练分配 ====================

@@ -6,6 +6,7 @@ describe('EntitlementService（手术 C：权益流水）', () => {
   const tx = {
     entitlementLedger: { findUnique: jest.fn(), create: jest.fn() },
     memberCard: { findFirst: jest.fn(), update: jest.fn() },
+    cardFreezeLog: { create: jest.fn() },
   };
   const prisma = {
     $transaction: jest.fn(async (cb: any) => cb(tx)),
@@ -15,6 +16,7 @@ describe('EntitlementService（手术 C：权益流水）', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    tx.entitlementLedger.findUnique.mockResolvedValue(undefined);
     service = new EntitlementService(prisma);
     tx.entitlementLedger.create.mockImplementation(async ({ data }: any) => ({
       id: 1,
@@ -182,5 +184,93 @@ describe('EntitlementService（手术 C：权益流水）', () => {
         data: expect.objectContaining({ type: 'CONSUME', balanceQtyAfter: null }),
       }),
     );
+  });
+  it('freezeCard：正常卡冻结 7 天 → 写 CardFreezeLog 与 FREEZE 流水', async () => {
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, frozenUntil: null, frozenDaysUsed: 0,
+      remainingTimes: 3, remainingBalance: null, storeId: 3,
+    });
+
+    await service.freezeCard(5, 9, 7, 11);
+
+    expect(tx.memberCard.update).toHaveBeenCalledWith({
+      where: { id: 9 },
+      data: expect.objectContaining({ frozenDaysUsed: 7, frozenUntil: expect.any(Date) }),
+    });
+    expect(tx.cardFreezeLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ tenantId: 5, memberCardId: 9, days: 7, operatorId: 11 }),
+      }),
+    );
+    expect(tx.entitlementLedger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ type: 'FREEZE', operatorId: 11 }) }),
+    );
+  });
+
+  it('freezeCard：单次超过 30 天 / 年度累计超过 60 天 → BadRequest', async () => {
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, frozenUntil: null, frozenDaysUsed: 0,
+      remainingTimes: 3, remainingBalance: null, storeId: 3,
+    });
+    await expect(service.freezeCard(5, 9, 31, 11)).rejects.toThrow(BadRequestException);
+
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, frozenUntil: null, frozenDaysUsed: 50,
+      remainingTimes: 3, remainingBalance: null, storeId: 3,
+    });
+    await expect(service.freezeCard(5, 9, 20, 11)).rejects.toThrow(BadRequestException);
+  });
+
+  it('unfreezeCard：清 frozenUntil 并把剩余冻结时长顺延到 expiredAt', async () => {
+    const future = new Date(Date.now() + 5 * 24 * 3600 * 1000);
+    const expired = new Date(Date.now() + 10 * 24 * 3600 * 1000);
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, frozenUntil: future, frozenDaysUsed: 5,
+      remainingTimes: 3, remainingBalance: null, storeId: 3, expiredAt: expired,
+    });
+
+    await service.unfreezeCard(5, 9, 11);
+
+    const args = tx.memberCard.update.mock.calls[0][0];
+    expect(args.data.frozenUntil).toBeNull();
+    expect(args.data.expiredAt.getTime()).toBeGreaterThan(expired.getTime() + 4 * 24 * 3600 * 1000);
+    expect(tx.entitlementLedger.create).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ type: 'UNFREEZE' }) }),
+    );
+  });
+
+  it('renewCard：次卡 addTimes=5 → RENEW 流水 + remainingTimes 增加', async () => {
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, remainingTimes: 5, remainingBalance: null,
+      storeId: 3, expiredAt: null, frozenUntil: null, frozenDaysUsed: 0,
+    });
+
+    await service.renewCard(5, 9, { addTimes: 5, idempotencyKey: 'renew:1' }, 11);
+
+    expect(tx.memberCard.update).toHaveBeenCalledWith({ where: { id: 9 }, data: { remainingTimes: 10 } });
+    expect(tx.entitlementLedger.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ type: 'RENEW', deltaQty: 5, idempotencyKey: 'renew:1' }),
+      }),
+    );
+  });
+
+  it('renewCard：extendDays=30 → expiredAt 往后延 30 天', async () => {
+    const oldExpired = new Date(Date.now() + 2 * 24 * 3600 * 1000);
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, status: 1, remainingTimes: null, remainingBalance: null,
+      storeId: 3, expiredAt: oldExpired, frozenUntil: null, frozenDaysUsed: 0,
+    });
+
+    await service.renewCard(5, 9, { extendDays: 30 }, 11);
+
+    const calls = tx.memberCard.update.mock.calls.map((c: any[]) => c[0]);
+    const extendCall = calls.find((c: any) => c.data && c.data.expiredAt);
+    expect(extendCall).toBeTruthy();
+    expect(extendCall.data.expiredAt.getTime() - oldExpired.getTime()).toBeGreaterThan(29 * 24 * 3600 * 1000);
+  });
+
+  it('renewCard：addTimes/extendDays 都没给 → BadRequest', async () => {
+    await expect(service.renewCard(5, 9, {}, 11)).rejects.toThrow(BadRequestException);
   });
 });
