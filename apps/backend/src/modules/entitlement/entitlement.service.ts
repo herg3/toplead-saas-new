@@ -296,4 +296,36 @@ export class EntitlementService {
       return { refundableAmount, card: updated, ledger };
     });
   }
+  /** 到期清零（定时任务）：过期超过宽限期（默认 15 天）的卡 → status=2，次数/余额清零并写 EXPIRE 流水 */
+  async expireOverdueCards(now: Date = new Date(), graceDays = 15) {
+    const deadline = new Date(now.getTime() - graceDays * 24 * 3600 * 1000);
+    const cards = await this.prisma.memberCard.findMany({
+      where: { expiredAt: { lt: deadline }, status: { not: 3 } },
+    });
+
+    let expired = 0;
+    for (const card of cards) {
+      await this.prisma.$transaction(async (tx) => {
+        const qty = card.remainingTimes ?? 0;
+        const bal = card.remainingBalance === null ? new Prisma.Decimal(0) : new Prisma.Decimal(card.remainingBalance);
+        if (qty !== 0 || !bal.isZero()) {
+          await this.applyInTransaction(tx, {
+            tenantId: card.tenantId,
+            memberCardId: card.id,
+            memberId: card.userId,
+            type: LedgerType.EXPIRE,
+            deltaQty: -qty,
+            deltaBalance: bal.negated(),
+            idempotencyKey: `card-expire:${card.id}`,
+            operatorType: 'SYSTEM',
+            remark: '到期清零',
+          });
+        }
+        await tx.memberCard.update({ where: { id: card.id }, data: { status: 2 } });
+      });
+      expired += 1;
+    }
+
+    return { expired };
+  }
 }

@@ -10,6 +10,7 @@ describe('EntitlementService（手术 C：权益流水）', () => {
   };
   const prisma = {
     $transaction: jest.fn(async (cb: any) => cb(tx)),
+    memberCard: { findMany: jest.fn() },
   } as any;
 
   let service: EntitlementService;
@@ -307,5 +308,35 @@ describe('EntitlementService（手术 C：权益流水）', () => {
       frozenUntil: new Date(Date.now() + 86400000), template: { type: 'TIMES', times: 10 },
     });
     await expect(service.refundCard(5, 9, 11)).rejects.toThrow(BadRequestException);
+  });
+  it('expireOverdueCards：过期超宽限的卡清零次数、置 status=2 并写 EXPIRE 流水', async () => {
+    prisma.memberCard.findMany.mockResolvedValue([
+      { id: 9, tenantId: 5, userId: 4, remainingTimes: 3, remainingBalance: null },
+    ]);
+    tx.memberCard.findFirst.mockResolvedValue({
+      id: 9, tenantId: 5, userId: 4, remainingTimes: 3, remainingBalance: null, storeId: 3,
+    });
+
+    const r = await service.expireOverdueCards(new Date('2027-01-01T00:00:00Z'), 15);
+
+    expect(r.expired).toBe(1);
+    expect(tx.memberCard.update).toHaveBeenCalledWith({ where: { id: 9 }, data: { status: 2 } });
+    expect(tx.entitlementLedger.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ type: 'EXPIRE', deltaQty: -3, idempotencyKey: 'card-expire:9' }),
+      }),
+    );
+  });
+
+  it('expireOverdueCards：没有剩余权益的过期卡只置 status=2，不写流水', async () => {
+    prisma.memberCard.findMany.mockResolvedValue([
+      { id: 10, tenantId: 5, userId: 4, remainingTimes: 0, remainingBalance: null },
+    ]);
+
+    const r = await service.expireOverdueCards(new Date('2027-01-01T00:00:00Z'), 15);
+
+    expect(r.expired).toBe(1);
+    expect(tx.entitlementLedger.create).not.toHaveBeenCalled();
+    expect(tx.memberCard.update).toHaveBeenCalledWith({ where: { id: 10 }, data: { status: 2 } });
   });
 });
