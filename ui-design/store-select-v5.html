@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>小程序 · 选品牌 → 选门店 · UI 设计稿 v5（含品牌选择页）</title>
+<title>小程序 · 选品牌 → 选门店 · UI 设计稿 v5.1（含品牌选择页）</title>
 <style>
   /* v5 = v4 布局稿 + 补「品牌选择页」；全部灰阶，强调色一律 var(--accent) */
   * { box-sizing: border-box; }
@@ -56,12 +56,8 @@
   .gnav__brand { font-size: 16px; font-weight: 700; letter-spacing: .04em; color: var(--accent); }
   .gnav__title { font-size: 16px; font-weight: 650; }
   .gnav__right { margin-left: auto; color: var(--ink-2); display: flex; align-items: center; gap: 4px; font-size: 13px; }
-  .gnav__capsule { width: 68px; height: 28px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-low); margin-left: auto; }
 
   /* ===== 品牌选择页 ===== */
-  .ptitle { padding: 18px 16px 0; }
-  .ptitle__h { font-size: 22px; font-weight: 780; letter-spacing: -.02em; }
-  .ptitle__sub { margin-top: 4px; font-size: 12.5px; color: var(--ink-3); }
 
   .searchbar { display: flex; gap: 8px; padding: 14px 16px 0; }
   .searchbar__field { flex: 1; height: 40px; border-radius: 12px; background: var(--surface-low);
@@ -206,7 +202,7 @@
 
 <div class="doc-head">
   <div class="eyebrow">Surgery B · MiniProgram · Store Select · v5</div>
-  <h1>选品牌 → 选门店 · UI 设计稿 v5（补上品牌选择页）</h1>
+  <h1>选品牌 → 选门店 · UI 设计稿 v5.1（补上品牌选择页）</h1>
   <p>
     v4 只画了「选门店」和「首页切换」，漏了第一屏——<b>品牌选择页</b>（现有 <code>pages\tenant-select</code> 的改造版）。
     v5 补上：① 品牌选择页 → ② 选门店页 → ③ 首页 · 切换门店。三屏同属一条流程，灰阶呈现、只谈布局结构与组件形态；强调色一律 <code>var(--accent)</code>。
@@ -216,7 +212,7 @@
 <!-- ============= ① 品牌选择页 ============= -->
 <section class="scheme">
   <h2>① 品牌选择页 —— 改造现有 tenant-select</h2>
-  <p class="desc">保留现有 tenant-select 的骨架（搜索 / 精选推荐 / 列表 / 合作伙伴 banner），按「租户 = 品牌」重新组织：顶部加标题层级；每个品牌卡显示「x 家门店 · 最近距离」；右侧用箭头（进入），单店品牌点完直接进首页，多店进「选门店」。</p>
+  <p class="desc">保留现有 tenant-select 的骨架（搜索 / 精选推荐 / 列表 / 合作伙伴 banner），按「租户 = 品牌」重新组织：不加页级标题（上一版加的「找到你的训练场」已删）；每个品牌卡显示「x 家门店 · 最近距离」；右侧用箭头（进入），单店品牌点完直接进首页，多店进「选门店」。</p>
   <div class="frames">
 
     <div class="frame-col">
@@ -227,12 +223,6 @@
 
           <div class="gnav">
             <div class="gnav__brand">TOPLEAD</div>
-            <div class="gnav__capsule"></div>
-          </div>
-
-          <div class="ptitle">
-            <div class="ptitle__h">找到你的训练场</div>
-            <div class="ptitle__sub">选择品牌后进入门店</div>
           </div>
 
           <div class="searchbar">
@@ -407,7 +397,6 @@
           <div class="gnav">
             <div class="gnav__back"><svg class="ic"><use href="#i-pin"/></svg></div>
             <div class="gnav__title">星辰健身 · 高新店</div>
-            <div class="gnav__capsule"></div>
           </div>
 
           <div class="home-gl">
@@ -487,8 +476,7 @@
   <h3>品牌选择页 · 布局规格（375 宽）</h3>
   <table>
     <tr><th>区块</th><th>尺寸 / 间距</th><th>内容与层级</th><th>复用组件</th></tr>
-    <tr><td>glass-nav</td><td>44 高；padding 0 16</td><td>左：品牌字 TOPLEAD（16/700，强调色，字距 .04em）；右：小程序 capsule</td><td>glass-nav 结构（同 home）</td></tr>
-    <tr><td>页面标题</td><td>padding 18 16 0</td><td>主标题 22/780「找到你的训练场」；副标 12.5 muted「选择品牌后进入门店」</td><td>—</td></tr>
+    <tr><td>glass-nav</td><td>44 高；padding 0 16</td><td>左：品牌字 TOPLEAD（16/700，强调色，字距 .04em）；不做右上胶囊占位</td><td>glass-nav 结构（同 home）</td></tr>
     <tr><td>搜索条</td><td>padding 14 16 0；输入 40 高、圆角 12；扫码钮 40</td><td>放大镜 + 占位「搜索健身房或工作室...」；右侧扫码按钮</td><td>AppIcon <code>search / scan</code></td></tr>
     <tr><td>精选推荐（横滑）</td><td>卡片 216×126、圆角 18；gap 10；左右 16</td><td>大图封面 + 底部渐隐；左上「精选」角标；左下品牌名 15/700 + 「3 家门店 · 最近 1.2km」11.5</td><td>RemoteImage</td></tr>
     <tr><td>列表头</td><td>padding 16 18 8</td><td>「全部品牌 · 5」13/700；右「距离优先」12 + sort 图标</td><td>—</td></tr>
@@ -498,7 +486,6 @@
 
   <h3>与现有 tenant-select 页的差异</h3>
   <ul>
-    <li>加「页面标题」区（大标题 + 副标）——现有页直接是搜索条，没有页级标题。</li>
     <li>「附近商家」→ 「全部品牌」：卡片从「距离/评分/营业时间」改为品牌语汇：<b>x 家门店 · 最近距离</b> + 徽标（连锁 / 单店）；右侧由整卡点击改为明确箭头。</li>
     <li>「精选推荐」横滑卡加「精选」角标 + 门店数/距离。</li>
     <li>合作伙伴 banner 保留但缩小为页底一行卡（不再占大块）。</li>
@@ -515,7 +502,7 @@
   </table>
 
   <h3>状态</h3>
-  <p>加载中：标题 + 搜索条 + 3 张骨架卡 · 加载失败：文案 + 重试 · 无品牌：空态 + 「申请入驻」入口 · 有本地 tenantId/storeId 时跳过本页直接进首页。</p>
+  <p>加载中：搜索条 + 3 张骨架卡 · 加载失败：文案 + 重试 · 无品牌：空态 + 「申请入驻」入口 · 有本地 tenantId/storeId 时跳过本页直接进首页。</p>
 
   <p>三屏确认后开始改 <code>apps\mini-program</code>：改 <code>tenant-select</code>（标题/品牌卡/跳转逻辑）、新建 <code>store-select</code> 页、改 <code>home</code>（胶囊 + sheet），后端补「租户列表带 storeCount / 会员端门店列表」接口。</p>
 </div>
